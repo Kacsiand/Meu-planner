@@ -62,11 +62,12 @@ async function rest(path,opt={}){
   const r=await fetch(url+'/rest/v1/'+path,Object.assign({},opt,{headers:Object.assign({apikey:key,Authorization:'Bearer '+t,'Content-Type':'application/json'},opt.headers)}));
   if(!r.ok)throw new Error('Supabase '+r.status);
   return opt.method?null:r.json();}
+const visto={};
 function db(){const s=get();if(!on||!s)return null;
   return {uid:s.uid,db:{collection:()=>({
-    async get(){const rows=await rest('planner_docs?select=id,body');return {empty:!rows.length,docs:rows.map(x=>({id:x.id,data:()=>x.body}))};},
+    async get(){const rows=await rest('planner_docs?select=id,body,updated_at');rows.forEach(x=>visto[x.id]=Date.parse(x.updated_at));return {empty:!rows.length,docs:rows.map(x=>({id:x.id,data:()=>x.body}))};},
     doc:k=>({async set(b){const body=JSON.stringify({user_id:s.uid,id:k,body:b,updated_at:new Date().toISOString()});
-      await rest('planner_docs?on_conflict=user_id,id',{method:'POST',body,keepalive:body.length<15000,headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});}})
+      await rest('planner_docs?on_conflict=user_id,id',{method:'POST',body,keepalive:body.length<15000,headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});visto[k]=Date.parse(JSON.parse(body).updated_at);}})
   })}};}
 function entrar(j){keep(j);try{const o=JSON.parse(localStorage.getItem('planner-v1')||'{}');
   const tem=['aulas','horas','q','listas','mat','erros','red','redOutras','sims','provas','links','tarefas','plat'].some(k=>o[k]&&Object.keys(o[k]).length);
@@ -91,7 +92,21 @@ function tela(){
       if(j.access_token)entrar(j);else msg.textContent='Conta criada. Confirme pelo link no seu e-mail e depois toque em Entrar.';}
     catch(err){msg.textContent='Não deu certo: '+err.message;}};
   document.body.appendChild(d);}
+let vendo=false;
+async function conferir(){
+  if(vendo||document.hidden||!get())return;vendo=true;
+  try{const rows=await rest('planner_docs?select=id,updated_at');
+    if(rows.some(x=>visto[x.id]!==Date.parse(x.updated_at))){
+      const escrevendo=[...document.querySelectorAll('#root main textarea,#root main input[type=text],#root main input[type=number],#root main input:not([type])')].some(i=>i.value!==i.defaultValue);
+      let pendente;try{pendente=localStorage.getItem('planner-unsynced')==='1';}catch(e){}
+      if(escrevendo||pendente)avisar();else location.reload();}}
+  catch(e){}finally{vendo=false;}}
+function avisar(){if(document.getElementById('sb-novo'))return;
+  const b=document.createElement('button');b.id='sb-novo';b.type='button';b.textContent='Há novidades de outro aparelho · Atualizar';
+  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:9999;max-width:92vw;font:600 14px system-ui,sans-serif;padding:12px 18px;border:0;border-radius:99px;background:#27468c;color:#fff;box-shadow:0 6px 20px #0006';
+  b.onclick=()=>location.reload();document.body.appendChild(b);}
 if(on){
+  document.addEventListener('visibilitychange',conferir);addEventListener('focus',conferir);addEventListener('online',conferir);
   addEventListener('DOMContentLoaded',()=>{let depois;try{depois=sessionStorage.getItem('sb-depois');}catch(e){}if(!get()&&!depois)tela();});
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sb]');if(!b)return;
     if(b.dataset.sb==='sair'){put(null);location.reload();}else tela();});
@@ -1029,7 +1044,7 @@ const listaTag=l=>'Lista'+(l.plat?' · '+l.plat:'');
 let dbRef=null, dbOK=true, uidDb=null, localAlt=null, dirty=new Set(), timer=null, chain=Promise.resolve(), saveSt='load';
 function setSave(s){saveSt=s;const el=$('#savestate');if(!el)return;
   el.className='savestate'+(s==='err'?' err':'');
-  el.textContent={load:'Carregando…',saving:'Salvando…',ok:'Tudo salvo',local:'Salvo só neste navegador',err:'Não consegui salvar. Exporte uma cópia.'}[s]||'';}
+  el.textContent={load:'Carregando…',saving:'Salvando…',ok:'Tudo salvo',local:'Salvo só neste navegador',err:'Não consegui salvar. Recarregue a página.'}[s]||'';}
 function touch(k){dirty.add(k);mirror();clearTimeout(timer);timer=setTimeout(()=>{chain=chain.then(flush);},500);}
 const month=d=>d.slice(0,7);
 function docBody(k){
@@ -1866,11 +1881,9 @@ const row=(id,t,d,c)=>`<div class="srow"><div class="stx"><label for="${id}">${t
     ${row('c9','Revisar quando baixo','Dias até a próxima revisão.',nin('c9','dBaixo',m.revQ.dBaixo,1,365,'dias'))}</div></section>
   <div class="cfgbar"><span class="cfgst" data-cfgst>Alterações não salvas</span><button type="button" class="btn sec" data-act="cfg-discard">Descartar</button><button class="btn">Salvar ajustes</button></div></form>
   <section class="agrp" id="aj-ap"><h2 class="secT">Aparência</h2><p class="note">Nome, período e cores. Para mudar a ordem, arraste as abas do menu ou o título dos cartões do Início.</p><div class="ajgrid">${themeCard()}</div></section>`;
-  h+='<section class="agrp" id="aj-dados"><h2 class="secT">Dados e segurança</h2><p class="note">Exportação, importação, verificação, restauração e exclusão.</p>';
+  h+='<section class="agrp" id="aj-dados"><h2 class="secT">Dados e segurança</h2><p class="note">Importação, verificação, restauração e exclusão.</p>';
     const dias=m.lastExport?diff(m.lastExport,today()):null;
-  h+=`<div class="scard"><div class="shead">Cópia de segurança</div>
-    <div class="srow"><div class="stx"><label>Exportar dados</label><small>Seus dados ficam guardados na página. ${dias==null?'Você ainda não exportou.':`Última cópia há ${dias} dia${dias===1?'':'s'}.`}</small></div><div class="sct"><button type="button" class="btn" data-act="export">Exportar</button></div></div>
-    ${ui.expText?`<div class="srow one"><div class="fld"><label for="xt">Cópia em texto (guarde num arquivo se precisar)</label><textarea id="xt" readonly rows="3">${esc(ui.expText)}</textarea></div></div>`:''}
+  h+=`<div class="scard"><div class="shead">Importar</div>
     <form data-form="import"><div class="srow"><div class="stx"><label for="imf">Importar dados</label><small>Escolha o arquivo exportado ou cole o texto abaixo. Substitui os dados atuais; uma cópia fica guardada para restauração.</small></div><div class="sct"><input id="imf" name="file" type="file" accept=".json,application/json,text/plain"></div></div>
     <div class="srow one"><div class="fld"><label for="im" class="sr">Texto exportado</label><textarea id="im" name="txt" rows="3" placeholder='Ou cole aqui o texto exportado: {"v":1,...}'></textarea></div></div>
     <div class="srow one end"><button class="btn sec">Importar (substitui tudo)</button></div></form></div>`;
@@ -2017,8 +2030,8 @@ function render(){
   if(ui.flash){banner+=`<div class="banner warn"><span>${esc(ui.flash)}</span></div>`;ui.flash='';}
   if(pendingConf)banner+=`<div class="banner warn" role="alertdialog"><span>${esc(pendingConf.msg)}</span><span class="rowflex"><button class="btn bad sm" data-act="conf-yes">Confirmar</button><button class="btn sec sm" data-act="conf-no">Cancelar</button></span></div>`;
   if(ui.dbFail)banner+='<div class="banner warn">Não consegui falar com o banco da página. Seus dados estão sendo salvos só neste navegador.</div>';
-  else if(!dbRef&&saveSt!=='load')banner+='<div class="banner warn">Salvando só neste navegador. Exporte uma cópia em Ajustes de vez em quando.</div>';
-  const m=S.meta;const ult=m.lastExport||Object.values(S.aulas).map(x=>x&&x.d).filter(Boolean).sort()[0];if(r!=='ajustes'&&ult&&diff(ult,T)>=14)banner+='<div class="banner"><span>Faz mais de duas semanas sem uma cópia de segurança.</span><a href="#ajustes">Ir para Ajustes</a></div>';
+  else if(!dbRef&&saveSt!=='load')banner+='<div class="banner warn">Salvando só neste navegador.</div>';
+  const m=S.meta;const ult=m.lastExport||Object.values(S.aulas).map(x=>x&&x.d).filter(Boolean).sort()[0];if(false)banner+='<div class="banner"><span>Faz mais de duas semanas sem uma cópia de segurança.</span><a href="#ajustes">Ir para Ajustes</a></div>';
   document.getElementById('root').innerHTML=`<div class="app"><nav class="side${ui.menu?' open':''}" aria-label="Telas"><div class="brand">Meu planner</div><button type="button" class="menubtn" data-act="menu" aria-expanded="${!!ui.menu}">${esc((NAV.find(n=>n[0]===r)||['',''])[1])}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>${tmChip()}${nav}<div class="savestate" id="savestate"></div></nav><main>${banner?`<div class="notices">${banner}</div>`:''}${VIEWS[r]()}</main></div>`;
   setSave(saveSt==='load'?'load':saveSt);
   {const nv=$('nav.side'),on=nv&&$('a.on',nv);if(on&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=on.offsetLeft-(nv.clientWidth-on.offsetWidth)/2;}
@@ -2373,7 +2386,7 @@ document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest
 window.addEventListener('pagehide',mirror);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){mirror();if(dirty.size){clearTimeout(timer);chain=chain.then(flush);}}});
 const vAj0=VIEWS.ajustes;VIEWS.ajustes=()=>{const B=window.SB_SYNC;if(!B.on)return vAj0();
-  return vAj0()+`<div class="scard"><div class="shead">Sincronização</div><div class="srow"><div class="stx"><label>${B.logged()?'Conectado':'Desconectado'}</label><small>${B.logged()?esc(B.email()):'Entre para sincronizar entre aparelhos.'}</small></div><div><button type="button" class="btn sec sm" data-sb="${B.logged()?'sair':'entrar'}">${B.logged()?'Sair':'Entrar'}</button></div></div></div>`;};
+  return vAj0().replace('<div class="scard danger">',x=>`<div class="scard"><div class="shead">Sincronização</div><div class="srow"><div class="stx"><label>${B.logged()?'Conectado':'Desconectado'}</label><small>${B.logged()?esc(B.email()):'Entre para sincronizar entre aparelhos.'}</small></div><div><button type="button" class="btn sec sm" data-sb="${B.logged()?'sair':'entrar'}">${B.logged()?'Sair':'Entrar'}</button></div></div></div>`+x);};
 applyTheme();
 render();
 load();
@@ -2414,11 +2427,9 @@ async function backup(manual){if(busy)return;busy=true;
 function extra(){const main=document.querySelector('main');if(!main)return;const h1=main.querySelector('h1');if(!h1)return;
  if(/^(Boa?|Bom) /.test(h1.textContent)){const g=h1.textContent.replace(/[!,].*$/,''),n=S.meta.nome;h1.innerHTML=`${g}${n?', <mark>'+esc(n)+'</mark>':''}! <button class="nm" aria-label="Editar nome">✎</button>`;
   h1.querySelector('button').onclick=()=>{const v=prompt('Seu nome',S.meta.nome||'');if(v!==null){S.meta.nome=v.trim();touch('core');render();}};}
- if(h1.textContent==='Ajustes'){const u=localStorage.getItem('planner-bkp');main.querySelector('#aj-dados .scard.danger').insertAdjacentHTML('beforebegin',`<div class="card aj-bkp"><h2>Backup semanal</h2><p class="note">Último backup confirmado: ${u?br(u):'nenhum'}. ${esc(bmsg)}</p><div class="rowflex"><button class="btn" id="bn">Fazer backup agora</button>${window.showDirectoryPicker?'<button class="btn sec" id="bp">Escolher pasta</button>':'<span class="note">Este navegador não permite escolher pasta.</span>'}</div></div>`);
-  main.querySelector('#bn').onclick=()=>backup(true);const p=main.querySelector('#bp');if(p)p.onclick=async()=>{try{dir=await showDirectoryPicker({mode:'readwrite'});await idb('readwrite',dir);backup(true);}catch(e){}};}
- const u=localStorage.getItem('planner-bkp');if(new Date().getDay()===0&&u!==today()){if(!document.querySelector('.bkav'))main.insertAdjacentHTML('afterbegin','<p class="note bkav">Hoje é domingo: faça seu backup em Ajustes.</p>');}}
+ }
 const r0=render;render=function(){r0();extra();};
-idb('readonly').then(d=>{dir=d;if(new Date().getDay()===0&&localStorage.getItem('planner-bkp')!==today())setTimeout(()=>backup(false),2500);}).catch(()=>{});
+
 render();
 /* === v17 === */
 NAV.splice(NAV.findIndex(n=>n[0]==='aulas')+1,0,['obras','Leituras UERJ']);
