@@ -37,7 +37,68 @@ main[data-ini="1"] .head{margin:0 0 8px}main[data-ini="1"] h1{font-size:1.6rem;m
 #root details.addm textarea{width:100%;box-sizing:border-box;height:96px;border-radius:12px;padding:10px 12px;resize:vertical}#root details.addm .btn{align-self:flex-end;background:var(--accent);color:#fff;border-color:var(--accent);padding:8px 18px}
 #root .tab[data-k="aulaTab"]{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 #root .tab[data-k="aulaTab"].arrastando{cursor:grabbing;transform:scale(1.08);box-shadow:0 10px 22px #27468c40;outline:2px dashed var(--accent)}
-</style><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#27468c"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="Planner"><script>if("serviceWorker" in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));</script></head><body>
+</style><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><script src="config.js"></script><script>
+/* Sincronização com o Supabase */
+window.SB_SYNC=(()=>{
+const C=window.SB_CONFIG||{},url=(C.url||'').trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,''),key=(C.key||'').trim(),SK='planner-sb';
+const on=!!(url&&key&&!window.claude);
+const get=()=>{try{return JSON.parse(localStorage.getItem(SK));}catch(e){return null;}};
+const put=v=>{try{v?localStorage.setItem(SK,JSON.stringify(v)):localStorage.removeItem(SK);}catch(e){}};
+async function auth(path,body){
+  const r=await fetch(url+'/auth/v1/'+path,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(j.msg||j.error_description||j.message||('Erro '+r.status));e.status=r.status;throw e;}
+  return j;}
+const keep=j=>put({a:j.access_token,r:j.refresh_token,exp:Date.now()+j.expires_in*1000,uid:j.user.id,email:j.user.email});
+async function token(){
+  let s=get();if(!s)throw new Error('sem login');
+  if(s.exp-Date.now()<60000){
+    try{keep(await auth('token?grant_type=refresh_token',{refresh_token:s.r}));}
+    catch(e){if(e.status===400||e.status===401){const n=get();if(n&&n.r===s.r)put(null);}throw e;}
+    s=get();}
+  return s.a;}
+async function rest(path,opt={}){
+  const t=await token();
+  const r=await fetch(url+'/rest/v1/'+path,Object.assign({},opt,{headers:Object.assign({apikey:key,Authorization:'Bearer '+t,'Content-Type':'application/json'},opt.headers)}));
+  if(!r.ok)throw new Error('Supabase '+r.status);
+  return opt.method?null:r.json();}
+function db(){const s=get();if(!on||!s)return null;
+  return {uid:s.uid,db:{collection:()=>({
+    async get(){const rows=await rest('planner_docs?select=id,body');return {empty:!rows.length,docs:rows.map(x=>({id:x.id,data:()=>x.body}))};},
+    doc:k=>({async set(b){const body=JSON.stringify({user_id:s.uid,id:k,body:b,updated_at:new Date().toISOString()});
+      await rest('planner_docs?on_conflict=user_id,id',{method:'POST',body,keepalive:body.length<15000,headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});}})
+  })}};}
+function entrar(j){keep(j);try{const o=JSON.parse(localStorage.getItem('planner-v1')||'{}');
+  const tem=['aulas','horas','q','listas','mat','erros','red','redOutras','sims','provas','links','tarefas','plat'].some(k=>o[k]&&Object.keys(o[k]).length);
+  tem?localStorage.setItem('planner-unsynced','1'):localStorage.removeItem('planner-unsynced');}catch(e){}location.reload();}
+function tela(){
+  if(document.getElementById('sb-tela'))return;
+  const d=document.createElement('div');d.id='sb-tela';
+  d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,12,30,.6);display:grid;place-items:center;padding:16px';
+  d.innerHTML='<form style="background:#fff;color:#1d2440;border-radius:18px;padding:22px;width:min(340px,100%);display:grid;gap:10px;font:16px system-ui,sans-serif">'
+   +'<b style="font-size:1.15rem">Sincronizar meu planner</b><span style="font-size:.9rem">Entre para ver os mesmos dados no celular e no computador.</span>'
+   +'<input name="email" type="email" required placeholder="E-mail" autocomplete="email" style="font:inherit;padding:10px;border:1px solid #aab;border-radius:10px;background:#fff;color:#1d2440">'
+   +'<input name="senha" type="password" required minlength="6" placeholder="Senha (6 ou mais)" autocomplete="current-password" style="font:inherit;padding:10px;border:1px solid #aab;border-radius:10px;background:#fff;color:#1d2440">'
+   +'<small role="status" style="color:#8a2340"></small>'
+   +'<button value="in" style="font:inherit;padding:10px;border:0;border-radius:10px;background:#27468c;color:#fff">Entrar</button>'
+   +'<button value="up" style="font:inherit;padding:10px;border:1px solid #27468c;border-radius:10px;background:#fff;color:#27468c">Criar conta</button>'
+   +'<button type="button" style="font:inherit;border:0;background:none;color:#555;text-decoration:underline">Agora não</button></form>';
+  const f=d.firstChild,msg=f.querySelector('small');
+  f.querySelector('[type=button]').onclick=()=>{try{sessionStorage.setItem('sb-depois','1');}catch(e){}d.remove();};
+  f.onsubmit=async e=>{e.preventDefault();msg.textContent='Aguarde…';
+    const up=e.submitter&&e.submitter.value==='up',body={email:f.email.value.trim(),password:f.senha.value};
+    try{const j=await auth(up?'signup':'token?grant_type=password',body);
+      if(j.access_token)entrar(j);else msg.textContent='Conta criada. Confirme pelo link no seu e-mail e depois toque em Entrar.';}
+    catch(err){msg.textContent='Não deu certo: '+err.message;}};
+  document.body.appendChild(d);}
+if(on){
+  addEventListener('DOMContentLoaded',()=>{let depois;try{depois=sessionStorage.getItem('sb-depois');}catch(e){}if(!get()&&!depois)tela();});
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sb]');if(!b)return;
+    if(b.dataset.sb==='sair'){put(null);location.reload();}else tela();});
+}
+return {on,db,logged:()=>on&&!!get(),email:()=>(get()||{}).email};
+})();
+</script><meta name="theme-color" content="#27468c"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="Planner"><script>if("serviceWorker" in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));</script></head><body>
 <title>Meu planner de estudos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:search" content="Planner de estudos para vestibular com semanas do roadmap, checklist de aulas por matéria, revisão espaçada, controle de questões e listas, caderno de erros, horas, redações, simulados e uma aba de estatísticas com filtro de período. Tema claro pastel com menu lateral claro, inspirado em Notion e planners digitais.">
@@ -980,7 +1041,7 @@ function docBody(k){
   if(k.indexOf('q-')===0)return {items:S.q.filter(x=>month(x.data)===k.slice(2))};
   if(k.indexOf('e-')===0)return {items:S.erros.filter(x=>month(x.data)===k.slice(2))};
 }
-function mirror(){try{localStorage.setItem('planner-v1',JSON.stringify(S));if(dbRef)localStorage.setItem('planner-unsynced','1');}catch(e){}}
+function mirror(){try{localStorage.setItem('planner-v1',JSON.stringify(S));if((dbRef||window.SB_SYNC.logged())&&dirty.size)localStorage.setItem('planner-unsynced','1');}catch(e){}}
 function prevSave(){try{localStorage.setItem('planner-prev',JSON.stringify(S));}catch(e){}}
 const pcol=()=>dbRef.collection('data/users/'+uidDb),pdoc=k=>pcol().doc(k);
 async function flush(){
@@ -996,6 +1057,7 @@ function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeou
 async function load(){
   let loaded=false;
   try{ if(window.claude&&window.claude.use){const us=await window.claude.use('user');uidDb=us&&us.id?await us.id():null;const db=await window.claude.use('db');dbRef=(db&&uidDb)?db:null;} }catch(e){dbRef=null;}
+  if(!dbRef){const c=window.SB_SYNC.db();if(c){dbRef=c.db;uidDb=c.uid;}}
   if(dbRef){
     try{
       const snap=await withTimeout(pcol().get(),10000);
@@ -2310,6 +2372,8 @@ document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest
   if(k==='hora-add'){const c=S.horas[f.elements.data.value]||{h:0,m:0},ad=(+f.elements.h.value||0)*60+(+f.elements.m.value||0),t=f.elements.modo.value==='set'?ad:c.h*60+c.m+ad,el=f.querySelector('[data-htot]');if(el)el.textContent='Total do dia depois de salvar: '+fmtH(t/60);}});
 window.addEventListener('pagehide',mirror);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){mirror();if(dirty.size){clearTimeout(timer);chain=chain.then(flush);}}});
+const vAj0=VIEWS.ajustes;VIEWS.ajustes=()=>{const B=window.SB_SYNC;if(!B.on)return vAj0();
+  return vAj0()+`<div class="scard"><div class="shead">Sincronização</div><div class="srow"><div class="stx"><label>${B.logged()?'Conectado':'Desconectado'}</label><small>${B.logged()?esc(B.email()):'Entre para sincronizar entre aparelhos.'}</small></div><div><button type="button" class="btn sec sm" data-sb="${B.logged()?'sair':'entrar'}">${B.logged()?'Sair':'Entrar'}</button></div></div></div>`;};
 applyTheme();
 render();
 load();
