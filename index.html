@@ -1399,7 +1399,7 @@ function vAulas(){
     <span class="tags">${a.w?`<span class="tag">sem ${a.w}</span>`:''}${ec?`<span class="tag bad">${ec} erro${ec>1?'s':''}</span>`:''}
     ${dn?`<input type="date" class="mini" aria-label="Data em que estudou" data-chg="aula-date" data-id="${a.id}" value="${st.d}">`:''}
     ${(S.meta.pdfs||{})[a.id]?`<a class="pdfb" href="${esc(S.meta.pdfs[a.id])}" target="_blank" rel="noopener">📄 PDF</a>`:''}<button class="linkbtn" data-act="pdf-abrir" data-id="${a.id}">${(S.meta.pdfs||{})[a.id]?'trocar link':'+ PDF'}</button>
-    <button class="linkbtn" data-act="tm-aula" data-id="${a.id}">cronometrar</button>
+    ${S.aulas[a.id]&&S.aulas[a.id].d?(t=>t?`<span class="note">⏱ ${t<60?t+' min':Math.floor(t/60)+'h'+String(t%60).padStart(2,'0')}</span>`:'')(Math.round(Object.values(S.horas).flatMap(h=>Array.isArray(h.s)?h.s:[]).filter(x=>sessAid(x)===a.id).reduce((n,x)=>n+(Number(x.min)||0),0))):`<button class="linkbtn" data-act="tm-aula" data-id="${a.id}">cronometrar</button>`}
     ${S.mat.some(x=>x.id===a.id)?`<button class="linkbtn" data-act="mat-del" data-id="${a.id}">apagar</button>`:''}</span>${ui.pdfId===a.id?`<form class="f pdff" data-form="pdf-save" data-id="${a.id}"><input name="url" type="url" aria-label="Link do PDF" placeholder="Cole o link do PDF (ex.: Google Drive)" value="${esc((S.meta.pdfs||{})[a.id]||'')}"><button class="btn sec sm">Salvar</button></form>`:''}</li>`;});
   if(last!==null)h+='</ul>';
   return h+'</div>';
