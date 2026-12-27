@@ -968,7 +968,7 @@ const listaTag=l=>'Lista'+(l.plat?' · '+l.plat:'');
 let dbRef=null, dbOK=true, uidDb=null, localAlt=null, dirty=new Set(), timer=null, chain=Promise.resolve(), saveSt='load';
 function setSave(s){saveSt=s;const el=$('#savestate');if(!el)return;
   el.className='savestate'+(s==='err'?' err':'');
-  el.textContent={load:'Carregando…',saving:'Salvando…',ok:'Tudo salvo',local:'Salvo só neste navegador',err:'Não consegui salvar. Exporte uma cópia.'}[s]||'';}
+  el.textContent={load:'Carregando…',saving:'Salvando…',ok:'Tudo salvo',local:'Salvo neste aparelho',err:'Não consegui salvar. Exporte uma cópia.'}[s]||'';}
 function touch(k){dirty.add(k);mirror();clearTimeout(timer);timer=setTimeout(()=>{chain=chain.then(flush);},500);}
 const month=d=>d.slice(0,7);
 function docBody(k){
@@ -3061,7 +3061,7 @@ const stable=v=>Array.isArray(v)?'['+v.map(stable).join()+']':v&&typeof v==='obj
 const vazio=d=>!d||(!Object.keys(d.aulas||{}).length&&!Object.keys(d.horas||{}).length&&!['mat','q','erros','red','redOutras','sims','provas','tarefas','listas'].some(k=>(d[k]||[]).length));
 let ses=get('planner-nuvem-sessao'),ocupado=false,conflito=null,estado='';
 const b=document.createElement('button'),p=document.createElement('div');b.id='nv-b';p.id='nv';p.hidden=true;document.body.append(b,p);
-const botao=()=>b.textContent=!ses?'☁️ Entrar':conflito?'☁️ Escolher':estado==='erro'?'☁️ Sem conexão':'☁️ Sincronizado';
+const botao=()=>b.textContent=!ses?'☁️ Entrar · v4':conflito?'☁️ Escolher':estado==='erro'?'☁️ Sem conexão':'☁️ Sincronizado';
 function painel(msg){botao();if(p.hidden)return;
  if(!ses){p.innerHTML='<b>Sincronizar aparelhos</b><form><input id="nv-e" type="email" placeholder="E-mail" required autocomplete="username"><input id="nv-s" type="password" placeholder="Senha" required autocomplete="current-password"><button>Entrar</button></form><div></div>';p.querySelector('form').onsubmit=entrar;}
  else if(conflito){p.innerHTML='<b>Os dados são diferentes</b><p>Qual versão você quer manter? A outra será substituída.</p><button id="nv-n">A da nuvem</button><button id="nv-l">A deste aparelho</button><div></div>';p.querySelector('#nv-n').onclick=()=>aplicar(conflito);p.querySelector('#nv-l').onclick=async()=>{const r=conflito;conflito=null;await gravar(get('planner-v1'),r.atualizado_em);painel();};}
