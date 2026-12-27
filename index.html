@@ -968,7 +968,7 @@ const listaTag=l=>'Lista'+(l.plat?' · '+l.plat:'');
 let dbRef=null, dbOK=true, uidDb=null, localAlt=null, dirty=new Set(), timer=null, chain=Promise.resolve(), saveSt='load';
 function setSave(s){saveSt=s;const el=$('#savestate');if(!el)return;
   el.className='savestate'+(s==='err'?' err':'');
-  el.textContent={load:'Carregando…',saving:'Salvando…',ok:'Tudo salvo',local:'Salvo neste aparelho',err:'Não consegui salvar. Exporte uma cópia.'}[s]||'';}
+  el.textContent={load:'Carregando…',saving:'Salvando…',ok:'Tudo salvo',local:'',err:'Não consegui salvar. Exporte uma cópia.'}[s]||'';}
 function touch(k){dirty.add(k);mirror();clearTimeout(timer);timer=setTimeout(()=>{chain=chain.then(flush);},500);}
 const month=d=>d.slice(0,7);
 function docBody(k){
@@ -2352,7 +2352,7 @@ function extra(){const main=document.querySelector('main');if(!main)return;const
   h1.querySelector('button').onclick=()=>{const v=prompt('Seu nome',S.meta.nome||'');if(v!==null){S.meta.nome=v.trim();touch('core');render();}};}
  if(h1.textContent==='Ajustes'){const u=localStorage.getItem('planner-bkp');main.querySelector('#aj-dados .scard.danger').insertAdjacentHTML('beforebegin',`<div class="card aj-bkp"><h2>Backup semanal</h2><p class="note">Último backup confirmado: ${u?br(u):'nenhum'}. ${esc(bmsg)}</p><div class="rowflex"><button class="btn" id="bn">Fazer backup agora</button>${window.showDirectoryPicker?'<button class="btn sec" id="bp">Escolher pasta</button>':'<span class="note">Este navegador não permite escolher pasta.</span>'}</div></div>`);
   main.querySelector('#bn').onclick=()=>backup(true);const p=main.querySelector('#bp');if(p)p.onclick=async()=>{try{dir=await showDirectoryPicker({mode:'readwrite'});await idb('readwrite',dir);backup(true);}catch(e){}};}
- const u=localStorage.getItem('planner-bkp');if(new Date().getDay()===0&&u!==today()){if(!document.querySelector('.bkav'))main.insertAdjacentHTML('afterbegin','<p class="note bkav">Hoje é domingo: faça seu backup em Ajustes.</p>');}}
+ const u=localStorage.getItem('planner-bkp');if(!(new Date().getDay()===0&&u!==today()&&S.meta.lastExport!==today())){document.querySelector('.bkav')?.remove();}else{if(!document.querySelector('.bkav'))main.insertAdjacentHTML('afterbegin','<p class="note bkav">Hoje é domingo: faça seu backup em Ajustes.</p>');}}
 const r0=render;render=function(){r0();extra();};
 idb('readonly').then(d=>{dir=d;if(new Date().getDay()===0&&localStorage.getItem('planner-bkp')!==today())setTimeout(()=>backup(false),2500);}).catch(()=>{});
 render();
@@ -3053,7 +3053,9 @@ body:has(#root .ini-hero) #ceu .ceu-i:has(.astro){display:none}
 </style>
 <style>#nv-b{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:150;border:1px solid #c5d2ee;border-radius:999px;background:#fff;color:#1d2c4d;padding:10px 14px;font:700 14px system-ui,sans-serif;box-shadow:0 8px 22px #14214a40;cursor:pointer}
 #nv{position:fixed;right:14px;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:151;width:min(320px,calc(100vw - 28px));box-sizing:border-box;background:#fff;color:#1d2c4d;border-radius:20px;padding:18px;box-shadow:0 18px 50px #14214a55;font:15px/1.45 system-ui,sans-serif}
-#nv[hidden]{display:none}#nv input{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid #c5d2ee;border-radius:10px;font:inherit;background:#fff;color:#1d2c4d}#nv button{font:700 14px system-ui;padding:9px 14px;margin:6px 6px 0 0;border-radius:10px;border:1px solid #c5d2ee;background:#fff;color:#1d2c4d;cursor:pointer}</style>
+#nv[hidden]{display:none}#mascote{display:block;width:auto;max-width:130px;max-height:120px;margin:auto auto 0;object-fit:contain}#nv-b.menu{position:static;display:block;width:auto;flex:none;align-self:center;margin:auto auto 0;padding:5px 12px;font-size:12px;background:#ffffff22;color:#fff;border-color:#ffffff33;box-shadow:none}#mascote+#nv-b.menu{margin-top:8px}#nv.menu{right:auto;left:14px}#root #savestate:empty{border:0;padding:0;margin:0;min-height:0}#nv-b{background:color-mix(in srgb,var(--accent) 22%,var(--bg,#fff));color:var(--fg);border-color:color-mix(in srgb,var(--accent) 45%,transparent);box-shadow:none}
+#topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}#topo .notices{margin:0;flex:1;min-width:0}#topo .notices>*{margin:0}#root #topo .bkav{margin:0;padding:0}
+#topo #nv-b{position:static;margin-left:auto;flex:none;padding:6px 14px;font-size:13px}@media(min-width:900px){#root main{padding-top:14px}#nv{top:56px;bottom:auto}}#nv input{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid #c5d2ee;border-radius:10px;font:inherit;background:#fff;color:#1d2c4d}#nv button{font:700 14px system-ui;padding:9px 14px;margin:6px 6px 0 0;border-radius:10px;border:1px solid #c5d2ee;background:#fff;color:#1d2c4d;cursor:pointer}</style>
 <script>(()=>{
 const URL0='https://vztgpjylcxisdkrkjvsz.supabase.co',KEY='sb_publishable_FSy5nsomdZ63Gfc9kVFq-Q_ODJVLobh';
 const get=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -3061,7 +3063,7 @@ const stable=v=>Array.isArray(v)?'['+v.map(stable).join()+']':v&&typeof v==='obj
 const vazio=d=>!d||(!Object.keys(d.aulas||{}).length&&!Object.keys(d.horas||{}).length&&!['mat','q','erros','red','redOutras','sims','provas','tarefas','listas'].some(k=>(d[k]||[]).length));
 let ses=get('planner-nuvem-sessao'),ocupado=false,conflito=null,estado='';
 const b=document.createElement('button'),p=document.createElement('div');b.id='nv-b';p.id='nv';p.hidden=true;document.body.append(b,p);
-const botao=()=>b.textContent=!ses?'☁️ Entrar · v4':conflito?'☁️ Escolher':estado==='erro'?'☁️ Sem conexão':'☁️ Sincronizado';
+const botao=()=>b.textContent=!ses?'☁️ Entrar':conflito?'☁️ Escolher':estado==='erro'?'☁️ Sem conexão':'☁️ Sincronizado';
 function painel(msg){botao();if(p.hidden)return;
  if(!ses){p.innerHTML='<b>Sincronizar aparelhos</b><form><input id="nv-e" type="email" placeholder="E-mail" required autocomplete="username"><input id="nv-s" type="password" placeholder="Senha" required autocomplete="current-password"><button>Entrar</button></form><div></div>';p.querySelector('form').onsubmit=entrar;}
  else if(conflito){p.innerHTML='<b>Os dados são diferentes</b><p>Qual versão você quer manter? A outra será substituída.</p><button id="nv-n">A da nuvem</button><button id="nv-l">A deste aparelho</button><div></div>';p.querySelector('#nv-n').onclick=()=>aplicar(conflito);p.querySelector('#nv-l').onclick=async()=>{const r=conflito;conflito=null;await gravar(get('planner-v1'),r.atualizado_em);painel();};}
@@ -3090,6 +3092,14 @@ async function sincronizar(){if(!ses||ocupado||conflito||document.hidden)return;
  catch(e){if(e.status===400||e.status===401){ses=null;localStorage.removeItem('planner-nuvem-sessao');}else estado='erro';}
  ocupado=false;painel();}
 b.onclick=()=>{p.hidden=!p.hidden;painel();};
+const gif=new Image();gif.id='mascote';gif.alt='';gif.onerror=()=>{gif.onerror=null;gif.dataset.falta='1';gif.remove();};gif.src='mascote.gif';
+const lugar=()=>{const e=document.getElementById('savestate'),r=e&&e.getClientRects()[0],m=!!(r&&r.width>0&&r.left>=0&&r.left<innerWidth);
+ if(m){if(!gif.dataset.falta&&gif.nextSibling!==e)e.before(gif);}else if(gif.parentNode)gif.remove();};
+const topo=()=>{const m=document.querySelector('#root main');if(!m||innerWidth<900){if(b.parentNode!==document.body)document.body.appendChild(b);return;}
+ let t=m.querySelector(':scope>#topo');if(!t){t=document.createElement('div');t.id='topo';m.prepend(t);}
+ m.querySelectorAll(':scope>.notices,:scope>.bkav').forEach(n=>t.insertBefore(n,b.parentNode===t?b:null));if(b.parentNode!==t)t.appendChild(b);};
+new MutationObserver(topo).observe(document.body,{childList:true,subtree:true});addEventListener('resize',topo);topo();
+new MutationObserver(lugar).observe(document.body,{childList:true,subtree:true});addEventListener('resize',lugar);lugar();
 botao();sincronizar();setInterval(sincronizar,8000);addEventListener('online',sincronizar);document.addEventListener('visibilitychange',sincronizar);
 })();</script>
 </body></html>
