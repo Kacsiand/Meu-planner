@@ -968,7 +968,7 @@ const sessNome=x=>{const l=listaDe(x.lid);return l?assuntoName(l):((x.lab||'').t
 const sessAid=x=>{const l=listaDe(x.lid);return (l&&l.aid)||x.aid||'';};/* aula da sessão: vem da lista vinculada; senão, a aula escolhida direto */
 const sessRot=x=>{const l=listaDe(x.lid);if(l)return 'Lista ('+l.n+' questões) · '+assuntoName(l);return x.aid?'Aula · '+sessNome(x):sessNome(x);};
 function listaParte(o){if(!listaDe(o.lid))return '';const a=[];Object.keys(S.horas).forEach(d=>((S.horas[d]||{}).s||[]).forEach(x=>{if(x.lid===o.lid)a.push(x);}));
-  a.sort((x,y)=>(Number(x.ini)||0)-(Number(y.ini)||0));const i=a.findIndex(x=>x.id===o.id);return 'parte '+((i<0?a.length:i)+1);}
+  a.sort((x,y)=>(Number(x.ini)||0)-(Number(y.ini)||0));const i=a.findIndex(x=>x.id===o.id),n=(i<0?a.length:i)+1;return n>1||a.length>1?' · parte '+n:'';}
 function listaTempo(id){const p=[];Object.keys(S.horas).forEach(d=>((S.horas[d]||{}).s||[]).forEach(x=>{if(x.lid===id)p.push({d,ini:Number(x.ini)||0,min:Number(x.min)||0,qn:Number(x.qn)||0});}));
   if(!p.length)return '';p.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.ini-b.ini);const t=p.reduce((n,x)=>n+x.min,0);
   return '<div class="note">⏱ '+fmtH(t/60)+(p.length>1?' ('+p.map((x,i)=>'parte '+(i+1)+': '+fmtH(x.min/60)+(x.qn?', '+x.qn+' questões':'')).join(' · ')+')':'')+'</div>';}
@@ -1448,8 +1448,8 @@ function vRevisao(){
 
 function qRowsTable(rows){
   if(!rows.length)return '<div class="empty">Seu primeiro registro aparece aqui.</div>';
-  return `<div class="tw"><table class="reg"><thead><tr><th>Data</th><th>Matéria</th><th>Assunto</th><th>Plataforma</th><th class="num">Feitas</th><th class="num">Acertos</th><th class="num">%</th><th></th></tr></thead><tbody>
-  ${rows.slice(0,120).map(q=>`<tr><td>${br(q.data)}</td><td>${esc(q.mat?matName(q.mat):'Simulado / prova')}</td><td>${esc(assuntoName(q))}</td><td>${esc(q.plat||'')}</td><td class="num">${q.n}</td><td class="num">${q.ac}</td><td class="num">${Math.round(rend(q))}%</td><td class="ra"><button class="linkbtn" data-act="edit" data-k="q" data-id="${q.id}">editar</button> <button class="linkbtn" data-act="q-del" data-id="${q.id}">apagar</button></td></tr>`).join('')}</tbody></table></div>${rows.length>120?`<p class="note">Mostrando 120 de ${rows.length}.</p>`:''}`;
+  return `<div class="tw"><table class="reg"><thead><tr><th>Data</th><th>Matéria</th><th>Assunto</th><th>Plataforma</th><th class="num">Feitas</th><th class="num">Acertos</th><th class="num">%</th><th>Tempo</th><th></th></tr></thead><tbody>
+  ${rows.slice(0,120).map(q=>`<tr><td>${br(q.data)}</td><td>${esc(q.mat?matName(q.mat):'Simulado / prova')}</td><td>${esc(assuntoName(q))}</td><td>${esc(q.plat||'')}</td><td class="num">${q.n}</td><td class="num">${q.ac}</td><td class="num">${Math.round(rend(q))}%</td><td>${(q.org!=='revisao'&&listaTempo(qListaId(q)))||'—'}</td><td class="ra"><button class="linkbtn" data-act="edit" data-k="q" data-id="${q.id}">editar</button> <button class="linkbtn" data-act="q-del" data-id="${q.id}">apagar</button></td></tr>`).join('')}</tbody></table></div>${rows.length>120?`<p class="note">Mostrando 120 de ${rows.length}.</p>`:''}`;
 }
 function vQuestoes(){
   const T=today(),hoje=sumQ(T,T);
@@ -1467,11 +1467,12 @@ function vQuestoes(){
         <div class="fld l3"><label for="lp">Plataforma</label><input id="lp" name="plat" list="plats"></div>
         <div class="fld l3"><label for="lr">Prioridade</label><select id="lr" name="pri"><option>Normal</option><option>Alta</option><option>Baixa</option></select></div></div></details>
       <div class="fa"><button class="btn">Adicionar lista</button></div></form>${platList()}</div>`;
-    const ls=S.listas.slice().sort((a,b)=>(a.feita?1:0)-(b.feita?1:0)||((a.lim||'9')<(b.lim||'9')?-1:1));
-    h+=`<div class="card"><h2>Listas</h2>${ls.length?`<div class="tw"><table class="reg"><thead><tr><th>Limite</th><th>Matéria</th><th>Assunto</th><th class="num">Questões</th><th>Prior.</th><th>Status</th><th></th></tr></thead><tbody>
-    ${ls.map(l=>`<tr><td>${l.lim?br(l.lim):'—'}</td><td>${esc(matName(l.mat))}</td><td>${esc(assuntoName(l))}${listaTempo(l.id)}</td><td class="num">${l.n}</td><td>${esc(l.pri||'')}</td>
+    const ls=S.listas.filter(l=>!l.feita||!S.q.some(q=>qListaId(q)===l.id)).sort((a,b)=>(a.feita?1:0)-(b.feita?1:0)||((a.lim||'9')<(b.lim||'9')?-1:1));
+    h+=`<div class="card"><h2>Listas</h2>${ls.length?`<div class="tw"><table class="reg"><thead><tr><th>Limite</th><th>Matéria</th><th>Assunto</th><th class="num">Questões</th><th>Prior.</th><th>Status</th><th>Tempo</th><th></th></tr></thead><tbody>
+    ${ls.map(l=>`<tr><td>${l.lim?br(l.lim):'—'}</td><td>${esc(matName(l.mat))}</td><td>${esc(assuntoName(l))}</td><td class="num">${l.n}</td><td>${esc(l.pri||'')}</td>
     <td>${l.feita?`<span class="tag good">feita · ${l.ac}/${l.n}</span>`:l.lim&&l.lim<T?'<span class="tag bad">atrasada</span>':l.lim===T?'<span class="tag today">hoje</span>':'<span class="tag">pendente</span>'}</td>
-    <td class="ra">${l.feita?'':`<form class="f inl" data-form="lista-done" data-id="${l.id}"><div class="fld"><input name="ac" type="number" min="0" max="${l.n}" placeholder="acertos" aria-label="Acertos" required></div><button class="btn sm">Concluir</button></form>`}<button class="linkbtn" data-act="tm-lista" data-id="${l.id}">cronometrar</button> <button class="linkbtn" data-act="lista-del" data-id="${l.id}">apagar</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Cadastre a primeira lista de exercícios.</div>'}</div>`;
+    <td>${listaTempo(l.id)||'—'}</td>
+    <td class="ra">${l.feita?'':`<form class="f inl" data-form="lista-done" data-id="${l.id}"><div class="fld"><input name="ac" type="number" min="0" max="${l.n}" placeholder="acertos" aria-label="Acertos" required></div><button class="btn sm">Concluir</button></form>`}<button class="linkbtn" data-act="tm-lista" data-id="${l.id}">cronometrar</button> <button class="linkbtn" data-act="lista-del" data-id="${l.id}">apagar</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhuma lista pendente.</div>'}</div>`;
     const rows=S.q.filter(q=>ui.qFAss?subjKey(q)===ui.qFAss:(!ui.qFMat||q.mat===ui.qFMat)).slice().sort((a,b)=>a.data<b.data?1:-1);
     const fa=ui.qFAss?(ui.qFAssN||(rows[0]?subjNome(rows[0]):'')):'';
     h+=`<div class="card"><div class="chead"><h2>Registros</h2><select data-chg="qfmat" aria-label="Filtrar por matéria">${matOpts(ui.qFMat,'Todas as matérias')}</select></div>${ui.qFAss?`<p class="note">Filtrando pelo assunto <b>${esc(fa||'selecionado')}</b>. <button type="button" class="linkbtn" data-act="qfass-clear">limpar filtro</button></p>`:''}${qRowsTable(rows)}</div>`;
@@ -2273,15 +2274,15 @@ function timerCard(){
       <div class="fld b"><label for="tml">O que vai estudar (opcional)</label><input id="tml" name="lab" data-chg="tmlab" value="${esc(sl?assuntoName(sl):ac?aulaLabel(ac.id):ui.tmLab||'')}" ${sl||ac?'disabled':''} placeholder="ex.: lista de cinemática"></div></div>
       <div class="fa"><button class="btn lg">${SV('M8 5v14l11-7z')} Iniciar</button></div></form>
       <p class="note">O tempo é calculado pelo relógio, então continua certo se você atualizar ou fechar a página. Ao finalizar, entra no total do dia em Cronômetro.</p>`;
-  else side=`<div class="tmwho"><span class="pdot ${run?'run':''}"></span>${esc(tmName(o))}${listaDe(o.lid)?' · '+listaParte(o):''}</div>
-      ${listaDe(o.lid)?`<div class="fld"><label for="tmqn">Questões feitas nesta parte (opcional)</label><input id="tmqn" type="number" min="0" max="${listaDe(o.lid).n}" value="${o.qn||''}"></div>`:''}
+  else side=`<div class="tmwho"><span class="pdot ${run?'run':''}"></span>${esc(tmName(o))}${listaParte(o)}</div>
+      ${listaDe(o.lid)?`<div class="fld"><label for="tmqn">Questões feitas agora (opcional)</label><input id="tmqn" type="number" min="0" max="${listaDe(o.lid).n}" value="${o.qn||''}"></div>`:''}
       <div class="tmacts">${run?`<button class="btn sec lg" data-act="tm-pause">${SV('M9 5v14M15 5v14')} Pausar</button>`:`<button class="btn lg" data-act="tm-resume">${SV('M8 5v14l11-7z')} Continuar</button>`}
       <button class="btn ${run?'':'sec'} lg" data-act="tm-finish">${SV('m5 12 5 5 9-10')} Finalizar</button>
       <button class="linkbtn" data-act="tm-discard">descartar</button></div>
       <p class="note">Começou às ${new Date(o.started).toTimeString().slice(0,5)}${o.st==='pause'?' · pausado, o tempo parado não conta':''}.</p>`;
   return `<div class="card"><div class="chead"><h2>Cronômetro de estudo</h2></div><div class="sr" aria-live="polite">${state}${o?': '+esc(tmName(o)):''}</div>
     <div class="tmcard">${ring}<div class="tmside">${side}</div></div>
-    ${ss.length?`<div class="tmlist"><h3>Sessões de hoje</h3><ul class="list">${ss.map(x=>`<li><span>${esc(tmName(x))}${listaDe(x.lid)?' · '+listaParte(x)+(x.qn?' · '+x.qn+' questões':''):''}</span><span class="tag">${fmtH(x.min/60)}</span></li>`).join('')}</ul></div>`:''}</div>`;}
+    ${ss.length?`<div class="tmlist"><h3>Sessões de hoje</h3><ul class="list">${ss.map(x=>`<li><span>${esc(tmName(x))}${listaDe(x.lid)?listaParte(x)+(x.qn?' · '+x.qn+' questões':''):''}</span><span class="tag">${fmtH(x.min/60)}</span></li>`).join('')}</ul></div>`:''}</div>`;}
 function enhanceNums(){document.querySelectorAll('input[type=number]:not([data-st])').forEach(i=>{i.setAttribute('data-st','1');
   if(i.closest('form.inl,.opl')||i.classList.contains('mini'))return;
   const w=document.createElement('span');w.className='nw';i.parentNode.insertBefore(w,i);
