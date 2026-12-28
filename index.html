@@ -897,6 +897,10 @@ table.rev [data-act="rev-c"]:hover{border-color:var(--accent-strong)}
 .ini .ini-grid .ini-td .tabs,.ini .td-box .ini-td .tabs{display:flex;flex-wrap:nowrap;gap:.25rem}
 .ini .ini-grid .ini-td .tabs .tab.sm,.ini .td-box .tabs .tab.sm{flex:1 1 auto;min-width:0;justify-content:center;white-space:nowrap;padding:0 .15rem;gap:.3em;font-size:clamp(.62rem,3.8cqi,.8rem)}
 .ini .ini-td .tabs .tab .note{font-size:1em}
+
+.tw>table.reg th,.tw>table.reg th.num,.tw>table.reg td,.tw>table.reg td.num,.tw>table.reg td.ra{text-align:center;vertical-align:middle}
+.tw>table.reg td.ra form{justify-content:center}
+@container (min-width:460px) and (max-width:899px){.tw>table.reg:not(.dt) tr{align-items:center}.tw>table.reg:not(.dt) td,.tw>table.reg:not(.dt) td.num,.tw>table.reg:not(.dt) td.ra{text-align:center}}
 </style>
 <div id="root"></div>
 <script>/* v32: período do dia (relógio, ou escolha manual em Ajustes) */
@@ -963,9 +967,11 @@ const qNome=q=>{const l=listaDe(qListaId(q));return l?assuntoName(l):(q.lnome||a
 const sessNome=x=>{const l=listaDe(x.lid);return l?assuntoName(l):((x.lab||'').trim()||(x.aid?aulaLabel(x.aid):''));};
 const sessAid=x=>{const l=listaDe(x.lid);return (l&&l.aid)||x.aid||'';};/* aula da sessão: vem da lista vinculada; senão, a aula escolhida direto */
 const sessRot=x=>{const l=listaDe(x.lid);if(l)return 'Lista ('+l.n+' questões) · '+assuntoName(l);return x.aid?'Aula · '+sessNome(x):sessNome(x);};
-function listaTempo(id){const p=[];Object.keys(S.horas).forEach(d=>((S.horas[d]||{}).s||[]).forEach(x=>{if(x.lid===id)p.push({d,ini:Number(x.ini)||0,min:Number(x.min)||0});}));
+function listaParte(o){if(!listaDe(o.lid))return '';const a=[];Object.keys(S.horas).forEach(d=>((S.horas[d]||{}).s||[]).forEach(x=>{if(x.lid===o.lid)a.push(x);}));
+  a.sort((x,y)=>(Number(x.ini)||0)-(Number(y.ini)||0));const i=a.findIndex(x=>x.id===o.id);return 'parte '+((i<0?a.length:i)+1);}
+function listaTempo(id){const p=[];Object.keys(S.horas).forEach(d=>((S.horas[d]||{}).s||[]).forEach(x=>{if(x.lid===id)p.push({d,ini:Number(x.ini)||0,min:Number(x.min)||0,qn:Number(x.qn)||0});}));
   if(!p.length)return '';p.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.ini-b.ini);const t=p.reduce((n,x)=>n+x.min,0);
-  return '<div class="note">⏱ '+fmtH(t/60)+(p.length>1?' ('+p.map((x,i)=>'parte '+(i+1)+': '+fmtH(x.min/60)).join(' · ')+')':'')+'</div>';}
+  return '<div class="note">⏱ '+fmtH(t/60)+(p.length>1?' ('+p.map((x,i)=>'parte '+(i+1)+': '+fmtH(x.min/60)+(x.qn?', '+x.qn+' questões':'')).join(' · ')+')':'')+'</div>';}
 const listaTag=l=>'Lista'+(l.plat?' · '+l.plat:'');
 
 /* ========== Armazenamento (banco da página + cópia no navegador) ========== */
@@ -1442,30 +1448,13 @@ function vRevisao(){
 
 function qRowsTable(rows){
   if(!rows.length)return '<div class="empty">Seu primeiro registro aparece aqui.</div>';
-  return `<div class="tw"><table><thead><tr><th>Data</th><th>Matéria</th><th>Assunto</th><th>Plataforma</th><th class="num">Feitas</th><th class="num">Acertos</th><th class="num">%</th><th></th></tr></thead><tbody>
+  return `<div class="tw"><table class="reg"><thead><tr><th>Data</th><th>Matéria</th><th>Assunto</th><th>Plataforma</th><th class="num">Feitas</th><th class="num">Acertos</th><th class="num">%</th><th></th></tr></thead><tbody>
   ${rows.slice(0,120).map(q=>`<tr><td>${br(q.data)}</td><td>${esc(q.mat?matName(q.mat):'Simulado / prova')}</td><td>${esc(assuntoName(q))}</td><td>${esc(q.plat||'')}</td><td class="num">${q.n}</td><td class="num">${q.ac}</td><td class="num">${Math.round(rend(q))}%</td><td class="ra"><button class="linkbtn" data-act="edit" data-k="q" data-id="${q.id}">editar</button> <button class="linkbtn" data-act="q-del" data-id="${q.id}">apagar</button></td></tr>`).join('')}</tbody></table></div>${rows.length>120?`<p class="note">Mostrando 120 de ${rows.length}.</p>`:''}`;
 }
 function vQuestoes(){
   const T=today(),hoje=sumQ(T,T);
-  let h=head('Questões','Avulsas ou em listas. Tudo que você registra entra na meta do dia e agenda a revisão.');
+  let h=head('Questões','Suas listas de exercícios. Tudo que você registra entra na meta do dia e agenda a revisão.');
   h+=stat('Feitas hoje',hoje+' / '+S.meta.metaDia,bar(pct(hoje,S.meta.metaDia),'good'));
-  h+=tabs('qMode',[['avulsas','Avulsas'],['listas','Listas']]);
-  if(ui.qMode==='avulsas'){
-    h+=`<div class="card"><h2>Registrar questões</h2><form class="f" data-form="q-add">
-      <div class="fld l3"><label for="qd">Data</label><input id="qd" name="data" type="date" value="${T}" required></div>
-      <div class="fld l3"><label for="qm">Matéria</label><select id="qm" name="mat" data-chg="mat-pick">${matOpts(ui.qMat)}</select></div>
-      <div class="fld l6"><label for="qa">Assunto</label><select id="qa" name="aid">${aulaOpts(ui.qMat)}</select></div>
-      <div class="fld l3"><label for="qn">Feitas</label><input id="qn" name="n" type="number" min="1" required></div>
-      <div class="fld l3"><label for="qc">Acertos</label><input id="qc" name="ac" type="number" min="0" required></div>
-      <details class="opt l6"><summary>Mais detalhes (opcional)</summary><div class="g12">
-        <div class="fld"><label for="qt">Outro assunto (se não está na lista)</label><input id="qt" name="txt"></div>
-        <div class="fld l6 m6"><label for="qp">Plataforma</label><input id="qp" name="plat" list="plats" placeholder="ex.: caderno, site"></div>
-        <div class="fld l6 m6"><label for="qf">Formato</label><select id="qf" name="fmt"><option>Objetiva</option><option>Discursiva</option></select></div></div></details>
-      <div class="fa"><button class="btn">Adicionar</button></div></form>${platList()}</div>`;
-    const rows=S.q.filter(q=>ui.qFAss?subjKey(q)===ui.qFAss:(!ui.qFMat||q.mat===ui.qFMat)).slice().sort((a,b)=>a.data<b.data?1:-1);
-    const fa=ui.qFAss?(ui.qFAssN||(rows[0]?subjNome(rows[0]):'')):'';
-    h+=`<div class="card"><div class="chead"><h2>Registros</h2><select data-chg="qfmat" aria-label="Filtrar por matéria">${matOpts(ui.qFMat,'Todas as matérias')}</select></div>${ui.qFAss?`<p class="note">Filtrando pelo assunto <b>${esc(fa||'selecionado')}</b>. <button type="button" class="linkbtn" data-act="qfass-clear">limpar filtro</button></p>`:''}${qRowsTable(rows)}</div>`;
-  } else {
     const pend=S.listas.filter(l=>!l.feita),atr=pend.filter(l=>l.lim&&l.lim<T);
     h+=`<div class="grid g4">${stat('Pra hoje',pend.filter(l=>l.lim===T).reduce((s,l)=>s+l.n,0)+' questões')}${stat('Pra amanhã',pend.filter(l=>l.lim===addDays(T,1)).reduce((s,l)=>s+l.n,0)+' questões')}${stat('Atrasadas',atr.length)}${stat('Concluídas',(S.listas.length-pend.length)+' / '+S.listas.length)}</div>`;
     h+=`<div class="card"><h2>Cadastrar lista</h2><form class="f" data-form="lista-add">
@@ -1479,11 +1468,13 @@ function vQuestoes(){
         <div class="fld l3"><label for="lr">Prioridade</label><select id="lr" name="pri"><option>Normal</option><option>Alta</option><option>Baixa</option></select></div></div></details>
       <div class="fa"><button class="btn">Adicionar lista</button></div></form>${platList()}</div>`;
     const ls=S.listas.slice().sort((a,b)=>(a.feita?1:0)-(b.feita?1:0)||((a.lim||'9')<(b.lim||'9')?-1:1));
-    h+=`<div class="card"><h2>Listas</h2>${ls.length?`<div class="tw"><table><thead><tr><th>Limite</th><th>Matéria</th><th>Assunto</th><th class="num">Questões</th><th>Prior.</th><th>Status</th><th></th></tr></thead><tbody>
+    h+=`<div class="card"><h2>Listas</h2>${ls.length?`<div class="tw"><table class="reg"><thead><tr><th>Limite</th><th>Matéria</th><th>Assunto</th><th class="num">Questões</th><th>Prior.</th><th>Status</th><th></th></tr></thead><tbody>
     ${ls.map(l=>`<tr><td>${l.lim?br(l.lim):'—'}</td><td>${esc(matName(l.mat))}</td><td>${esc(assuntoName(l))}${listaTempo(l.id)}</td><td class="num">${l.n}</td><td>${esc(l.pri||'')}</td>
     <td>${l.feita?`<span class="tag good">feita · ${l.ac}/${l.n}</span>`:l.lim&&l.lim<T?'<span class="tag bad">atrasada</span>':l.lim===T?'<span class="tag today">hoje</span>':'<span class="tag">pendente</span>'}</td>
     <td class="ra">${l.feita?'':`<form class="f inl" data-form="lista-done" data-id="${l.id}"><div class="fld"><input name="ac" type="number" min="0" max="${l.n}" placeholder="acertos" aria-label="Acertos" required></div><button class="btn sm">Concluir</button></form>`}<button class="linkbtn" data-act="tm-lista" data-id="${l.id}">cronometrar</button> <button class="linkbtn" data-act="lista-del" data-id="${l.id}">apagar</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Cadastre a primeira lista de exercícios.</div>'}</div>`;
-  }
+    const rows=S.q.filter(q=>ui.qFAss?subjKey(q)===ui.qFAss:(!ui.qFMat||q.mat===ui.qFMat)).slice().sort((a,b)=>a.data<b.data?1:-1);
+    const fa=ui.qFAss?(ui.qFAssN||(rows[0]?subjNome(rows[0]):'')):'';
+    h+=`<div class="card"><div class="chead"><h2>Registros</h2><select data-chg="qfmat" aria-label="Filtrar por matéria">${matOpts(ui.qFMat,'Todas as matérias')}</select></div>${ui.qFAss?`<p class="note">Filtrando pelo assunto <b>${esc(fa||'selecionado')}</b>. <button type="button" class="linkbtn" data-act="qfass-clear">limpar filtro</button></p>`:''}${qRowsTable(rows)}</div>`;
   return h;
 }
 
@@ -2245,6 +2236,7 @@ function tmClear(){tmMem=null;try{localStorage.removeItem(TM_KEY);}catch(e){}doc
 const tmElapsed=o=>Math.max(0,(o.acc||0)+(o.st==='run'?Date.now()-o.t0:0));
 function tmFmt(ms){const s=Math.floor(ms/1000);return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60);}
 const tmOff=e=>326.73*(1-((e/1000)%3600)/3600);
+document.addEventListener('input',e=>{if(e.target.id!=='tmqn')return;const o=tmGet();if(o){o.qn=Math.max(0,parseInt(e.target.value)||0);tmSet(o);}});
 const tmName=o=>{const n=sessRot(o);return actName(o.mat)+(n?' · '+n:'');};
 function tmStartLista(l){tmSet({id:uid(),st:'run',t0:Date.now(),acc:0,started:Date.now(),mat:l.mat,lid:l.id,...(l.aid?{aid:l.aid}:{}),lab:assuntoName(l)});}
 function tmStartAula(a){tmSet({id:uid(),st:'run',t0:Date.now(),acc:0,started:Date.now(),mat:a.m,aid:a.id,lab:aulaLabel(a.id)});}
@@ -2263,7 +2255,7 @@ function tmFinish(ok){const o=tmGet();if(!o)return;const ms=tmElapsed(o),min=Mat
   const d=iso(new Date(o.started||Date.now())),cur=S.horas[d]||{h:0,m:0,a:0},ss=cur.s||[];
   if(ss.some(x=>x.id===o.id))return;
   const add=Math.max(1,min),tot=cur.h*60+cur.m+add;
-  S.horas[d]=Object.assign({},cur,{h:Math.floor(tot/60),m:tot%60,s:ss.concat([{id:o.id,min:add,lab:sessNome(o),mat:o.mat,ini:o.started,...(o.lid?{lid:o.lid}:{}),...(sessAid(o)?{aid:sessAid(o)}:{})}])});
+  S.horas[d]=Object.assign({},cur,{h:Math.floor(tot/60),m:tot%60,s:ss.concat([{id:o.id,min:add,lab:sessNome(o),mat:o.mat,ini:o.started,...(o.lid?{lid:o.lid}:{}),...(o.lid&&o.qn?{qn:o.qn}:{}),...(sessAid(o)?{aid:sessAid(o)}:{})}])});
   touch('horas');ui.flash='Sessão registrada: '+fmtH(add/60)+' em '+br(d)+' ('+tmName(o)+').';}
 function tmChip(){const o=tmGet();if(!o)return '';
   return `<a class="tmchip" href="#horas" aria-label="Cronômetro ${o.st==='run'?'rodando':'em pausa'}: ${esc(tmName(o))}"><span class="pdot ${o.st==='run'?'run':''}"></span><time data-tm>${tmFmt(tmElapsed(o))}</time></a>`;}
@@ -2281,14 +2273,15 @@ function timerCard(){
       <div class="fld b"><label for="tml">O que vai estudar (opcional)</label><input id="tml" name="lab" data-chg="tmlab" value="${esc(sl?assuntoName(sl):ac?aulaLabel(ac.id):ui.tmLab||'')}" ${sl||ac?'disabled':''} placeholder="ex.: lista de cinemática"></div></div>
       <div class="fa"><button class="btn lg">${SV('M8 5v14l11-7z')} Iniciar</button></div></form>
       <p class="note">O tempo é calculado pelo relógio, então continua certo se você atualizar ou fechar a página. Ao finalizar, entra no total do dia em Cronômetro.</p>`;
-  else side=`<div class="tmwho"><span class="pdot ${run?'run':''}"></span>${esc(tmName(o))}</div>
+  else side=`<div class="tmwho"><span class="pdot ${run?'run':''}"></span>${esc(tmName(o))}${listaDe(o.lid)?' · '+listaParte(o):''}</div>
+      ${listaDe(o.lid)?`<div class="fld"><label for="tmqn">Questões feitas nesta parte (opcional)</label><input id="tmqn" type="number" min="0" max="${listaDe(o.lid).n}" value="${o.qn||''}"></div>`:''}
       <div class="tmacts">${run?`<button class="btn sec lg" data-act="tm-pause">${SV('M9 5v14M15 5v14')} Pausar</button>`:`<button class="btn lg" data-act="tm-resume">${SV('M8 5v14l11-7z')} Continuar</button>`}
       <button class="btn ${run?'':'sec'} lg" data-act="tm-finish">${SV('m5 12 5 5 9-10')} Finalizar</button>
       <button class="linkbtn" data-act="tm-discard">descartar</button></div>
       <p class="note">Começou às ${new Date(o.started).toTimeString().slice(0,5)}${o.st==='pause'?' · pausado, o tempo parado não conta':''}.</p>`;
   return `<div class="card"><div class="chead"><h2>Cronômetro de estudo</h2></div><div class="sr" aria-live="polite">${state}${o?': '+esc(tmName(o)):''}</div>
     <div class="tmcard">${ring}<div class="tmside">${side}</div></div>
-    ${ss.length?`<div class="tmlist"><h3>Sessões de hoje</h3><ul class="list">${ss.map(x=>`<li><span>${esc(tmName(x))}</span><span class="tag">${fmtH(x.min/60)}</span></li>`).join('')}</ul></div>`:''}</div>`;}
+    ${ss.length?`<div class="tmlist"><h3>Sessões de hoje</h3><ul class="list">${ss.map(x=>`<li><span>${esc(tmName(x))}${listaDe(x.lid)?' · '+listaParte(x)+(x.qn?' · '+x.qn+' questões':''):''}</span><span class="tag">${fmtH(x.min/60)}</span></li>`).join('')}</ul></div>`:''}</div>`;}
 function enhanceNums(){document.querySelectorAll('input[type=number]:not([data-st])').forEach(i=>{i.setAttribute('data-st','1');
   if(i.closest('form.inl,.opl')||i.classList.contains('mini'))return;
   const w=document.createElement('span');w.className='nw';i.parentNode.insertBefore(w,i);
