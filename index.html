@@ -1424,9 +1424,9 @@ function vAulas(){
     h+=`<li class="${dn?'done':''}"><label><input type="checkbox" data-act="aula-toggle" data-id="${a.id}" ${dn?'checked':''}><span class="n">${a.n}</span><span class="t">${esc(a.t)}</span></label>
     <span class="tags">${a.w?`<span class="tag">sem ${a.w}</span>`:''}${ec?`<span class="tag bad">${ec} erro${ec>1?'s':''}</span>`:''}
     
-    ${(S.meta.pdfs||{})[a.id]?`<a class="pdfb" href="${esc(S.meta.pdfs[a.id])}" target="_blank" rel="noopener">📄 PDF</a>`:''}<button class="linkbtn" data-act="pdf-abrir" data-id="${a.id}">${(S.meta.pdfs||{})[a.id]?'trocar link':'+ PDF'}</button>
+    
     <span class="slot">${dn?`<input type="date" class="mini" aria-label="Data em que estudou" data-chg="aula-date" data-id="${a.id}" value="${st.d}">`:''}${dn?'':`<button class="linkbtn" data-act="tm-aula" data-id="${a.id}">cronometrar</button>`}</span>
-    ${S.mat.some(x=>x.id===a.id)?`<button class="linkbtn" data-act="mat-del" data-id="${a.id}">apagar</button>`:''}</span>${aulaTempo(a.id)}${ui.pdfId===a.id?`<form class="f pdff" data-form="pdf-save" data-id="${a.id}"><input name="url" type="url" aria-label="Link do PDF" placeholder="Cole o link do PDF (ex.: Google Drive)" value="${esc((S.meta.pdfs||{})[a.id]||'')}"><button class="btn sec sm">Salvar</button></form>`:''}</li>`;});
+    ${S.mat.some(x=>x.id===a.id)?`<button class="linkbtn" data-act="mat-del" data-id="${a.id}">apagar</button>`:''}</span>${aulaTempo(a.id)}</li>`;});
   if(last!==null)h+='</ul>';
   return h+'</div>';
 }
@@ -2984,6 +2984,7 @@ R.classList.add('entrando');tempo=setTimeout(()=>R.classList.remove('entrando'),
 #root .regs .rdia ul{border:0;padding:6px 0 0;margin:6px 0 0;border-top:1px solid var(--line)}
 #root .regs .rdia li{justify-content:space-between}
 #root .list input[type=date].mini{width:9.8rem;flex:none;text-align:left}
+#root .list .slot input[type=date].mini{width:100%;height:28px;text-align:center}
 /* v36: mapa de calor e conquistas */
 .hm-cols{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}.hm-det{flex:1;min-width:240px}
 .hm-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.hm-nav button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
