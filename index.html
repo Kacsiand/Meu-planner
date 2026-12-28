@@ -3097,7 +3097,7 @@ async function sincronizar(){if(!ses||ocupado||conflito||document.hidden)return;
   estado='';if(!conflito)limpar();}
  catch(e){if(e.status===400||e.status===401){ses=null;localStorage.removeItem('planner-nuvem-sessao');avisar('fora','Sincronização desconectada','Toque para entrar de novo nos Ajustes.');}else{estado='erro';avisar('erro','Sem conexão','A sincronização volta quando a internet voltar.');}}
  ocupado=false;painel();}
-const gif=new Image();gif.id='mascote';gif.alt='';gif.onerror=()=>{gif.onerror=null;gif.dataset.falta='1';gif.remove();};gif.src='mascote.gif';
+const gif=new Image();gif.id='mascote';gif.alt='';gif.onerror=()=>{gif.onerror=null;gif.dataset.falta='1';gif.remove();};gif.src='mascote.gif?v=2';
 const lugar=()=>{const e=document.getElementById('savestate'),r=e&&e.getClientRects()[0],m=!!(r&&r.width>0&&r.left>=0&&r.left<innerWidth);
  if(m){if(!gif.dataset.falta&&gif.nextSibling!==e)e.before(gif);}else if(gif.parentNode)gif.remove();};
 new MutationObserver(lugar).observe(document.body,{childList:true,subtree:true});addEventListener('resize',lugar);lugar();
