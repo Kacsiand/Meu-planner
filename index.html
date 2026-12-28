@@ -2944,12 +2944,6 @@ R.classList.add('entrando');tempo=setTimeout(()=>R.classList.remove('entrando'),
 .ini-comeco a:hover{border-color:var(--accent)}
 .ini-comeco small{display:block;color:var(--muted)}
 .ini-comeco b{display:block;font-weight:600;line-height:1.35;margin-top:2px}
-/* modo claro com texto mais leve, como no escuro */
-:root:not([data-dark]){font-size:calc(clamp(15px,.2vw + 14px,17.5px)*.95)}
-:root:not([data-dark]) #root main .head :is(h1,p),:root:not([data-dark]) #root main .secT{text-shadow:none}
-:root:not([data-dark]) #root :is(h1,h2,.brand),:root:not([data-dark]) #root .ini .ini-hero h1{font-weight:500!important}
-:root:not([data-dark]) #root .ini-k .v,:root:not([data-dark]) #root .stat .v{font-weight:550}
-:root:not([data-dark]) #root nav.side a.on{font-weight:600}
 /* v34: contagem regressiva e dia de hoje no calendário */
 #root .ini .ini-hero .cd{gap:6px;margin-top:8px}
 #root .ini .ini-hero .cd-i{display:block;padding:2px 11px;background:color-mix(in srgb,var(--hero-fg) 10%,transparent);color:var(--hero-fg);border-radius:99px;font-size:.8rem}
@@ -3105,4 +3099,9 @@ new MutationObserver(encaixar).observe(document.body,{childList:true,subtree:tru
 addEventListener('offline',()=>{if(ses){estado='erro';avisar('erro','Sem conexão','A sincronização volta quando a internet voltar.');painel();}});
 sincronizar();setInterval(sincronizar,8000);addEventListener('online',sincronizar);document.addEventListener('visibilitychange',sincronizar);
 })();</script>
+<style>
+html:root:root #root .ini .ini-hero h1{font-family:Fraunces,Georgia,serif!important;font-weight:600!important;line-height:1.2!important;margin:0!important;padding:0!important}
+html:root:root #root .ini .ini-hero .ini-date{margin:0 0 4px!important}
+html:root:root #root .ini .ini-hero p.ini-sub{margin:4px 0 0!important}
+</style>
 </body></html>
