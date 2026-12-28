@@ -2352,7 +2352,7 @@ function extra(){const main=document.querySelector('main');if(!main)return;const
   h1.querySelector('button').onclick=()=>{const v=prompt('Seu nome',S.meta.nome||'');if(v!==null){S.meta.nome=v.trim();touch('core');render();}};}
  if(h1.textContent==='Ajustes'){const u=localStorage.getItem('planner-bkp');main.querySelector('#aj-dados .scard.danger').insertAdjacentHTML('beforebegin',`<div class="card aj-bkp"><h2>Backup semanal</h2><p class="note">Último backup confirmado: ${u?br(u):'nenhum'}. ${esc(bmsg)}</p><div class="rowflex"><button class="btn" id="bn">Fazer backup agora</button>${window.showDirectoryPicker?'<button class="btn sec" id="bp">Escolher pasta</button>':'<span class="note">Este navegador não permite escolher pasta.</span>'}</div></div>`);
   main.querySelector('#bn').onclick=()=>backup(true);const p=main.querySelector('#bp');if(p)p.onclick=async()=>{try{dir=await showDirectoryPicker({mode:'readwrite'});await idb('readwrite',dir);backup(true);}catch(e){}};}
- const u=localStorage.getItem('planner-bkp');if(!(new Date().getDay()===0&&u!==today()&&S.meta.lastExport!==today())){document.querySelector('.bkav')?.remove();}else{if(!document.querySelector('.bkav'))main.insertAdjacentHTML('afterbegin','<p class="note bkav">Hoje é domingo: faça seu backup em Ajustes.</p>');}}
+ const u=localStorage.getItem('planner-bkp');if(!(new Date().getDay()===0&&u!==today()&&S.meta.lastExport!==today())){document.querySelector('.bkav')?.remove();}else{}}
 const r0=render;render=function(){r0();extra();};
 idb('readonly').then(d=>{dir=d;if(new Date().getDay()===0&&localStorage.getItem('planner-bkp')!==today())setTimeout(()=>backup(false),2500);}).catch(()=>{});
 render();
@@ -3051,28 +3051,35 @@ body:has(#root .ini-hero) #ceu .ceu-i:has(.astro){display:none}
 :root[data-dark] #root .ini-cal .cal-d.hoje{background:color-mix(in srgb,var(--accent) 24%,transparent);border:2px solid var(--accent);color:var(--fg)}
 :root[data-dark] #root .ini-cal .cal-d.hoje i:not(:empty){background:none;padding:0;height:5px}
 </style>
-<style>#nv-b{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:150;border:1px solid #c5d2ee;border-radius:999px;background:#fff;color:#1d2c4d;padding:10px 14px;font:700 14px system-ui,sans-serif;box-shadow:0 8px 22px #14214a40;cursor:pointer}
-#nv{position:fixed;right:14px;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:151;width:min(320px,calc(100vw - 28px));box-sizing:border-box;background:#fff;color:#1d2c4d;border-radius:20px;padding:18px;box-shadow:0 18px 50px #14214a55;font:15px/1.45 system-ui,sans-serif}
-#nv[hidden]{display:none}#mascote{display:block;width:auto;max-width:130px;max-height:120px;margin:auto auto 0;object-fit:contain}#nv-b.menu{position:static;display:block;width:auto;flex:none;align-self:center;margin:auto auto 0;padding:5px 12px;font-size:12px;background:#ffffff22;color:#fff;border-color:#ffffff33;box-shadow:none}#mascote+#nv-b.menu{margin-top:8px}#nv.menu{right:auto;left:14px}#root #savestate:empty{border:0;padding:0;margin:0;min-height:0}#nv-b{background:color-mix(in srgb,var(--accent) 22%,var(--bg,#fff));color:var(--fg);border-color:color-mix(in srgb,var(--accent) 45%,transparent);box-shadow:none}
-@media(min-width:900px){#root main{position:relative}#root main>#nv-b{position:absolute;bottom:auto;padding:6px 14px;font-size:13px;background:#ffffffd9;color:#1d2c4d}:root[data-dark] #root main>#nv-b{background:#14214acc;color:#fff}#nv{top:56px;bottom:auto}}#nv input{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid #c5d2ee;border-radius:10px;font:inherit;background:#fff;color:#1d2c4d}#nv button{font:700 14px system-ui;padding:9px 14px;margin:6px 6px 0 0;border-radius:10px;border:1px solid #c5d2ee;background:#fff;color:#1d2c4d;cursor:pointer}</style>
+<style>#mascote{display:block;width:auto;max-width:130px;max-height:120px;margin:auto auto 0;object-fit:contain}#root #savestate:empty{border:0;padding:0;margin:0;min-height:0}
+#root #nv{padding:16px;margin-bottom:12px}#root #nv>b{display:block;margin-bottom:4px}#root #nv p{margin:4px 0 10px}#root #nv input{display:block;width:100%;max-width:360px;box-sizing:border-box;margin:8px 0}#root #nv .btn{margin:4px 8px 0 0}#root #nv>div{margin-top:8px}</style>
 <script>(()=>{
 const URL0='https://vztgpjylcxisdkrkjvsz.supabase.co',KEY='sb_publishable_FSy5nsomdZ63Gfc9kVFq-Q_ODJVLobh';
 const get=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const stable=v=>Array.isArray(v)?'['+v.map(stable).join()+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join()+'}':JSON.stringify(v===undefined?null:v);
 const vazio=d=>!d||(!Object.keys(d.aulas||{}).length&&!Object.keys(d.horas||{}).length&&!['mat','q','erros','red','redOutras','sims','provas','tarefas','listas'].some(k=>(d[k]||[]).length));
 let ses=get('planner-nuvem-sessao'),ocupado=false,conflito=null,estado='';
-const b=document.createElement('button'),p=document.createElement('div');b.id='nv-b';p.id='nv';p.hidden=true;document.body.append(b,p);
-const botao=()=>b.textContent=!ses?'☁️ Entrar':conflito?'☁️ Escolher':estado==='erro'?'☁️ Sem conexão':'☁️ Sincronizado';
-function painel(msg){botao();if(p.hidden)return;
- if(!ses){p.innerHTML='<b>Sincronizar aparelhos</b><form><input id="nv-e" type="email" placeholder="E-mail" required autocomplete="username"><input id="nv-s" type="password" placeholder="Senha" required autocomplete="current-password"><button>Entrar</button></form><div></div>';p.querySelector('form').onsubmit=entrar;}
- else if(conflito){p.innerHTML='<b>Os dados são diferentes</b><p>Qual versão você quer manter? A outra será substituída.</p><button id="nv-n">A da nuvem</button><button id="nv-l">A deste aparelho</button><div></div>';p.querySelector('#nv-n').onclick=()=>aplicar(conflito);p.querySelector('#nv-l').onclick=async()=>{const r=conflito;conflito=null;await gravar(get('planner-v1'),r.atualizado_em);painel();};}
- else{p.innerHTML='<b>Conectada</b><p></p><button id="nv-x">Sair</button><div></div>';p.querySelector('p').textContent=ses.email;p.querySelector('#nv-x').onclick=()=>{ses=null;conflito=null;localStorage.removeItem('planner-nuvem-sessao');localStorage.removeItem('planner-nuvem-ult');painel();};}
+const p=document.createElement('div');p.id='nv';p.className='scard';
+let visto='',aviso=null,avisado='';
+function avisar(chave,titulo,texto){if(avisado===chave)return;fechar();avisado=chave;
+ let pilha=document.querySelector('.cq-pilha');if(!pilha){pilha=document.createElement('div');pilha.className='cq-pilha';document.body.appendChild(pilha);}
+ aviso=document.createElement('div');aviso.className='cq-toast '+(window.periodoAtual?window.periodoAtual():'noite');aviso.setAttribute('role','alert');
+ aviso.innerHTML='<a href="#ajustes" style="flex:1;color:inherit;text-decoration:none"><b></b><small></small></a><button type="button" aria-label="Fechar">✕</button>';
+ aviso.querySelector('b').textContent=titulo;aviso.querySelector('small').textContent=texto;aviso.querySelector('button').onclick=fechar;aviso.querySelector('a').onclick=fechar;pilha.appendChild(aviso);}
+function fechar(){if(aviso){aviso.remove();aviso=null;}}
+function limpar(){fechar();avisado='';}
+function painel(msg){const chave=!ses?'fora':conflito?'conflito':estado==='erro'?'erro':'ok';
+ if(chave!==visto){visto=chave;
+  if(!ses){p.innerHTML='<b>Sincronizar aparelhos</b><form><input id="nv-e" type="email" placeholder="E-mail" required autocomplete="username"><input id="nv-s" type="password" placeholder="Senha" required autocomplete="current-password"><button class="btn">Entrar</button></form><div class="note"></div>';p.querySelector('form').onsubmit=entrar;}
+  else if(conflito){p.innerHTML='<b>Os dados são diferentes</b><p class="note">Qual versão você quer manter? A outra será substituída.</p><button type="button" class="btn" id="nv-n">A da nuvem</button><button type="button" class="btn sec" id="nv-l">A deste aparelho</button><div class="note"></div>';p.querySelector('#nv-n').onclick=()=>aplicar(conflito);p.querySelector('#nv-l').onclick=async()=>{const r=conflito;conflito=null;await gravar(get('planner-v1'),r.atualizado_em);limpar();painel();};}
+  else{p.innerHTML='<b>Sincronizar aparelhos</b><p class="note"></p><button type="button" class="btn sec" id="nv-x">Sair</button><div class="note"></div>';p.querySelector('p').textContent=(chave==='erro'?'Sem conexão — ':'Sincronizado — ')+ses.email;p.querySelector('#nv-x').onclick=()=>{ses=null;conflito=null;estado='';localStorage.removeItem('planner-nuvem-sessao');localStorage.removeItem('planner-nuvem-ult');limpar();painel();};}}
  if(msg)p.querySelector('div').textContent=msg;}
+const encaixar=()=>{const a=document.getElementById('aj-dados');if(a&&p.parentNode!==a)a.insertBefore(p,a.querySelector('.scard:not(#nv)'));};
 async function auth(tipo,corpo){const r=await fetch(URL0+'/auth/v1/token?grant_type='+tipo,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(corpo)}),j=await r.json();
  if(!r.ok){const e=new Error('auth');e.status=r.status;throw e;}ses={t:j.access_token,r:j.refresh_token,ate:Date.now()+(j.expires_in-60)*1000,uid:j.user.id,email:j.user.email};set('planner-nuvem-sessao',ses);}
-async function entrar(ev){ev.preventDefault();try{await auth('password',{email:p.querySelector('#nv-e').value.trim(),password:p.querySelector('#nv-s').value});painel();sincronizar();}catch(e){painel(e.status?'E-mail ou senha não conferem.':'Sem conexão.');}}
+async function entrar(ev){ev.preventDefault();try{await auth('password',{email:p.querySelector('#nv-e').value.trim(),password:p.querySelector('#nv-s').value});estado='';limpar();painel();sincronizar();}catch(e){painel(e.status?'E-mail ou senha não conferem.':'Sem conexão.');}}
 async function api(q,o={}){if(Date.now()>ses.ate)await auth('refresh_token',{refresh_token:ses.r});
- const r=await fetch(URL0+'/rest/v1/planner'+q,{...o,headers:{apikey:KEY,Authorization:'Bearer '+ses.t,'Content-Type':'application/json',Prefer:'return=representation'}});if(!r.ok&&r.status!==409)throw new Error(r.status);return r.status===409?[]:r.json();}
+ const r=await fetch(URL0+'/rest/v1/planner'+q,{...o,headers:{apikey:KEY,Authorization:'Bearer '+ses.t,'Content-Type':'application/json',Prefer:'return=representation'}});if(!r.ok&&r.status!==409)throw Object.assign(new Error(r.status),{status:r.status});return r.status===409?[]:r.json();}
 const marca=(d,em)=>set('planner-nuvem-ult',{uid:ses.uid,em,snap:stable(d)});
 async function gravar(d,anterior){const corpo={dados:d,atualizado_em:new Date().toISOString()};
  const L=anterior?await api('?user_id=eq.'+ses.uid+'&atualizado_em=eq.'+encodeURIComponent(anterior),{method:'PATCH',body:JSON.stringify(corpo)}):await api('',{method:'POST',body:JSON.stringify(corpo)});
@@ -3085,20 +3092,17 @@ async function sincronizar(){if(!ses||ocupado||conflito||document.hidden)return;
    if(igual){if(mudouAqui)await gravar(d,r.atualizado_em);}
    else if(stable(d)===stable(r.dados))marca(r.dados,r.atualizado_em);
    else if(mudouLa&&!mudouAqui)aplicar(r);
-   else if(mudouLa){conflito=r;p.hidden=false;}
+   else if(mudouLa){conflito=r;avisar('conflito','Os dados estão diferentes','Toque para escolher a versão nos Ajustes.');}
    else if(mudouAqui)await gravar(d,r.atualizado_em);}
-  estado='';}
- catch(e){if(e.status===400||e.status===401){ses=null;localStorage.removeItem('planner-nuvem-sessao');}else estado='erro';}
+  estado='';if(!conflito)limpar();}
+ catch(e){if(e.status===400||e.status===401){ses=null;localStorage.removeItem('planner-nuvem-sessao');avisar('fora','Sincronização desconectada','Toque para entrar de novo nos Ajustes.');}else{estado='erro';avisar('erro','Sem conexão','A sincronização volta quando a internet voltar.');}}
  ocupado=false;painel();}
-b.onclick=()=>{p.hidden=!p.hidden;painel();};
 const gif=new Image();gif.id='mascote';gif.alt='';gif.onerror=()=>{gif.onerror=null;gif.dataset.falta='1';gif.remove();};gif.src='mascote.gif';
 const lugar=()=>{const e=document.getElementById('savestate'),r=e&&e.getClientRects()[0],m=!!(r&&r.width>0&&r.left>=0&&r.left<innerWidth);
  if(m){if(!gif.dataset.falta&&gif.nextSibling!==e)e.before(gif);}else if(gif.parentNode)gif.remove();};
-const topo=()=>{const m=document.querySelector('#root main');if(!m||innerWidth<900){b.style.top=b.style.right='';if(b.parentNode!==document.body)document.body.appendChild(b);return;}
- if(b.parentNode!==m)m.appendChild(b);const c=m.querySelector('.ini-hero')||m.querySelector('h1');if(!c)return;const mr=m.getBoundingClientRect(),cr=c.getBoundingClientRect(),hero=c.classList.contains('ini-hero');
- const t=Math.round(cr.top-mr.top+(hero?12:2))+'px',r=(hero?Math.round(mr.right-cr.right+12):parseInt(getComputedStyle(m).paddingRight)||16)+'px';if(b.style.top!==t)b.style.top=t;if(b.style.right!==r)b.style.right=r;};
-new MutationObserver(topo).observe(document.body,{childList:true,subtree:true});addEventListener('resize',topo);topo();setTimeout(topo,800);
 new MutationObserver(lugar).observe(document.body,{childList:true,subtree:true});addEventListener('resize',lugar);lugar();
-botao();sincronizar();setInterval(sincronizar,8000);addEventListener('online',sincronizar);document.addEventListener('visibilitychange',sincronizar);
+new MutationObserver(encaixar).observe(document.body,{childList:true,subtree:true});painel();encaixar();
+addEventListener('offline',()=>{if(ses){estado='erro';avisar('erro','Sem conexão','A sincronização volta quando a internet voltar.');painel();}});
+sincronizar();setInterval(sincronizar,8000);addEventListener('online',sincronizar);document.addEventListener('visibilitychange',sincronizar);
 })();</script>
 </body></html>
