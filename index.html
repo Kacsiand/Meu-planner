@@ -901,6 +901,11 @@ table.rev [data-act="rev-c"]:hover{border-color:var(--accent-strong)}
 .tw>table.reg th,.tw>table.reg th.num,.tw>table.reg td,.tw>table.reg td.num,.tw>table.reg td.ra{text-align:center;vertical-align:middle}
 .tw>table.reg td.ra form{justify-content:center}
 @container (min-width:460px) and (max-width:899px){.tw>table.reg:not(.dt) tr{align-items:center}.tw>table.reg:not(.dt) td,.tw>table.reg:not(.dt) td.num,.tw>table.reg:not(.dt) td.ra{text-align:center}}
+
+.tcols{display:grid;grid-template-columns:repeat(3,82px);flex:none;margin-left:0;text-align:center;font-size:.82rem;color:var(--muted)}
+.thead-t>.tcols{margin-left:auto}
+.thead-t{display:flex;font-weight:600}
+@media (max-width:700px){.thead-t{display:none}.tcols{flex:1 0 100%;grid-template-columns:repeat(3,1fr)}.tcols>span[data-l]::before{content:attr(data-l)': ';font-weight:600}}
 </style>
 <div id="root"></div>
 <script>/* v32: período do dia (relógio, ou escolha manual em Ajustes) */
@@ -970,8 +975,7 @@ const sessRot=x=>{const l=listaDe(x.lid);if(l)return 'Lista ('+l.n+' questões) 
 function listaParte(o){if(!listaDe(o.lid))return '';const a=[];Object.keys(S.horas).forEach(d=>((S.horas[d]||{}).s||[]).forEach(x=>{if(x.lid===o.lid)a.push(x);}));
   a.sort((x,y)=>(Number(x.ini)||0)-(Number(y.ini)||0));const i=a.findIndex(x=>x.id===o.id),n=(i<0?a.length:i)+1;return n>1||a.length>1?' · parte '+n:'';}
 function aulaTempo(id){let au=0,ex=0;Object.values(S.horas).forEach(d=>((d||{}).s||[]).forEach(x=>{if(sessAid(x)!==id)return;const m=Number(x.min)||0;if(x.lid)ex+=m;else au+=m;}));
-  if(!au&&!ex)return '';const p=[au?'aula '+fmtH(au/60):'',ex?'exercícios '+fmtH(ex/60):''].filter(Boolean);
-  return '<span class="note">⏱ '+(p.length>1?fmtH((au+ex)/60)+' ('+p.join(' · ')+')':p[0])+'</span>';}
+  return '<span class="tcols">'+[['Total',au+ex],['Aula',au],['Exercícios',ex]].map(c=>'<span data-l="'+c[0]+'">'+(c[1]?fmtH(c[1]/60):'-')+'</span>').join('')+'</span>';}
 function listaTempo(id){const p=[];Object.keys(S.horas).forEach(d=>((S.horas[d]||{}).s||[]).forEach(x=>{if(x.lid===id)p.push({d,ini:Number(x.ini)||0,min:Number(x.min)||0,qn:Number(x.qn)||0});}));
   if(!p.length)return '';p.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.ini-b.ini);const t=p.reduce((n,x)=>n+x.min,0);
   return '<div class="note">⏱ '+fmtH(t/60)+(p.length>1?' ('+p.map((x,i)=>'parte '+(i+1)+': '+fmtH(x.min/60)+(x.qn?', '+x.qn+' questões':'')).join(' · ')+')':'')+'</div>';}
@@ -1406,15 +1410,14 @@ function vAulas(){
   if(!as.length)h+='<div class="empty" >Ainda não há assuntos. Adicione os capítulos dos seus livros acima.</div>';
   let last=null;
   as.forEach(a=>{const st=S.aulas[a.id],dn=!!(st&&st.d);if(ui.pend&&dn)return;
-    if(a.p!==last){if(last!==null)h+='</ul>';h+=`<div class="grp">${esc(a.p)}</div><ul class="list">`;last=a.p;}
+    if(a.p!==last){if(last!==null)h+='</ul>';h+=`<div class="grp">${esc(a.p)}</div><div class="thead-t"><span class="tcols"><span>Tempo total</span><span>Aula</span><span>Exercícios</span></span></div><ul class="list">`;last=a.p;}
     const ec=ERR[a.id]||0;
     h+=`<li class="${dn?'done':''}"><label><input type="checkbox" data-act="aula-toggle" data-id="${a.id}" ${dn?'checked':''}><span class="n">${a.n}</span><span class="t">${esc(a.t)}</span></label>
     <span class="tags">${a.w?`<span class="tag">sem ${a.w}</span>`:''}${ec?`<span class="tag bad">${ec} erro${ec>1?'s':''}</span>`:''}
     ${dn?`<input type="date" class="mini" aria-label="Data em que estudou" data-chg="aula-date" data-id="${a.id}" value="${st.d}">`:''}
     ${(S.meta.pdfs||{})[a.id]?`<a class="pdfb" href="${esc(S.meta.pdfs[a.id])}" target="_blank" rel="noopener">📄 PDF</a>`:''}<button class="linkbtn" data-act="pdf-abrir" data-id="${a.id}">${(S.meta.pdfs||{})[a.id]?'trocar link':'+ PDF'}</button>
-    ${aulaTempo(a.id)}
     ${S.aulas[a.id]&&S.aulas[a.id].d?'':`<button class="linkbtn" data-act="tm-aula" data-id="${a.id}">cronometrar</button>`}
-    ${S.mat.some(x=>x.id===a.id)?`<button class="linkbtn" data-act="mat-del" data-id="${a.id}">apagar</button>`:''}</span>${ui.pdfId===a.id?`<form class="f pdff" data-form="pdf-save" data-id="${a.id}"><input name="url" type="url" aria-label="Link do PDF" placeholder="Cole o link do PDF (ex.: Google Drive)" value="${esc((S.meta.pdfs||{})[a.id]||'')}"><button class="btn sec sm">Salvar</button></form>`:''}</li>`;});
+    ${S.mat.some(x=>x.id===a.id)?`<button class="linkbtn" data-act="mat-del" data-id="${a.id}">apagar</button>`:''}</span>${aulaTempo(a.id)}${ui.pdfId===a.id?`<form class="f pdff" data-form="pdf-save" data-id="${a.id}"><input name="url" type="url" aria-label="Link do PDF" placeholder="Cole o link do PDF (ex.: Google Drive)" value="${esc((S.meta.pdfs||{})[a.id]||'')}"><button class="btn sec sm">Salvar</button></form>`:''}</li>`;});
   if(last!==null)h+='</ul>';
   return h+'</div>';
 }
