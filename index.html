@@ -3071,7 +3071,8 @@ body:has(#root .ini-hero) #ceu .ceu-i:has(.astro){display:none}
 :root[data-dark] #root .ini-cal .cal-d.hoje{background:color-mix(in srgb,var(--accent) 24%,transparent);border:2px solid var(--accent);color:var(--fg)}
 :root[data-dark] #root .ini-cal .cal-d.hoje i:not(:empty){background:none;padding:0;height:5px}
 </style>
-<style>#mascote{display:block;width:170px;max-width:100%;max-height:170px;margin:auto auto 0;object-fit:contain}#root #savestate:empty{border:0;padding:0;margin:0;min-height:0}
+<style>#mascote{display:block;width:170px;max-width:100%;max-height:170px;margin:auto auto 0;object-fit:contain}
+@media(min-width:861px){#root .app>nav.side{height:100vh;height:100dvh;box-sizing:border-box;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}#root nav.side>*{flex-shrink:0}#root nav.side>#mascote{flex:0 1 170px;min-height:80px}}#root #savestate:empty{border:0;padding:0;margin:0;min-height:0}
 #root #nv{padding:16px;margin-bottom:12px}#root #nv>b{display:block;margin-bottom:4px}#root #nv p{margin:4px 0 10px}#root #nv input{display:block;width:100%;max-width:360px;box-sizing:border-box;margin:8px 0}#root #nv .btn{margin:4px 8px 0 0}#root #nv>div{margin-top:8px}</style>
 <script>(()=>{
 const URL0='https://vztgpjylcxisdkrkjvsz.supabase.co',KEY='sb_publishable_FSy5nsomdZ63Gfc9kVFq-Q_ODJVLobh';
