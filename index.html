@@ -37,6 +37,9 @@ main[data-ini="1"] .head{margin:0 0 8px}main[data-ini="1"] h1{font-size:1.6rem;m
 #root details.addm textarea{width:100%;box-sizing:border-box;height:96px;border-radius:12px;padding:10px 12px;resize:vertical}#root details.addm .btn{align-self:flex-end;background:var(--accent);color:#fff;border-color:var(--accent);padding:8px 18px}
 #root .tab[data-k="aulaTab"]{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 #root .tab[data-k="aulaTab"].arrastando{cursor:grabbing;transform:scale(1.08);box-shadow:0 10px 22px #27468c40;outline:2px dashed var(--accent)}
+
+/* barra de rolagem delicada */
+*{scrollbar-width:thin;scrollbar-color:rgba(160,150,200,.35) transparent}
 </style><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#27468c"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="Planner"><script>if("serviceWorker" in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));</script></head><body>
 <title>Meu planner de estudos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -906,6 +909,12 @@ table.rev [data-act="rev-c"]:hover{border-color:var(--accent-strong)}
 .thead-t>.tcols{margin-left:auto}
 .thead-t{display:flex;font-weight:600}
 @media (max-width:700px){.thead-t{display:none}.tcols{flex:1 0 100%;grid-template-columns:repeat(3,1fr)}.tcols>span[data-l]::before{content:attr(data-l)': ';font-weight:600}}
+
+.list li .slot{display:inline-flex;justify-content:center;align-items:center;width:126px;flex:none}
+.list li .slot input[type=date].mini{width:100%;height:28px;font-size:.78rem;padding:0 8px;background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--muted)}
+.list li .tags .linkbtn,.list li .tags .pdfb{font-size:.8rem}
+body{padding-left:max(clamp(10px,1vw,18px),env(safe-area-inset-left,0px));padding-right:max(clamp(10px,1vw,18px),env(safe-area-inset-right,0px))}
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 </style>
 <div id="root"></div>
 <script>/* v32: período do dia (relógio, ou escolha manual em Ajustes) */
@@ -1414,9 +1423,9 @@ function vAulas(){
     const ec=ERR[a.id]||0;
     h+=`<li class="${dn?'done':''}"><label><input type="checkbox" data-act="aula-toggle" data-id="${a.id}" ${dn?'checked':''}><span class="n">${a.n}</span><span class="t">${esc(a.t)}</span></label>
     <span class="tags">${a.w?`<span class="tag">sem ${a.w}</span>`:''}${ec?`<span class="tag bad">${ec} erro${ec>1?'s':''}</span>`:''}
-    ${dn?`<input type="date" class="mini" aria-label="Data em que estudou" data-chg="aula-date" data-id="${a.id}" value="${st.d}">`:''}
+    
     ${(S.meta.pdfs||{})[a.id]?`<a class="pdfb" href="${esc(S.meta.pdfs[a.id])}" target="_blank" rel="noopener">📄 PDF</a>`:''}<button class="linkbtn" data-act="pdf-abrir" data-id="${a.id}">${(S.meta.pdfs||{})[a.id]?'trocar link':'+ PDF'}</button>
-    ${S.aulas[a.id]&&S.aulas[a.id].d?'':`<button class="linkbtn" data-act="tm-aula" data-id="${a.id}">cronometrar</button>`}
+    <span class="slot">${dn?`<input type="date" class="mini" aria-label="Data em que estudou" data-chg="aula-date" data-id="${a.id}" value="${st.d}">`:''}${dn?'':`<button class="linkbtn" data-act="tm-aula" data-id="${a.id}">cronometrar</button>`}</span>
     ${S.mat.some(x=>x.id===a.id)?`<button class="linkbtn" data-act="mat-del" data-id="${a.id}">apagar</button>`:''}</span>${aulaTempo(a.id)}${ui.pdfId===a.id?`<form class="f pdff" data-form="pdf-save" data-id="${a.id}"><input name="url" type="url" aria-label="Link do PDF" placeholder="Cole o link do PDF (ex.: Google Drive)" value="${esc((S.meta.pdfs||{})[a.id]||'')}"><button class="btn sec sm">Salvar</button></form>`:''}</li>`;});
   if(last!==null)h+='</ul>';
   return h+'</div>';
