@@ -962,6 +962,10 @@ const qListaId=q=>q.lid||(q.org==='lista'?q.ref:'')||'';
 const qNome=q=>{const l=listaDe(qListaId(q));return l?assuntoName(l):(q.lnome||assuntoName(q));};
 const sessNome=x=>{const l=listaDe(x.lid);return l?assuntoName(l):((x.lab||'').trim()||(x.aid?aulaLabel(x.aid):''));};
 const sessAid=x=>{const l=listaDe(x.lid);return (l&&l.aid)||x.aid||'';};/* aula da sessão: vem da lista vinculada; senão, a aula escolhida direto */
+const sessRot=x=>{const l=listaDe(x.lid);if(l)return 'Lista ('+l.n+' questões) · '+assuntoName(l);return x.aid?'Aula · '+sessNome(x):sessNome(x);};
+function listaTempo(id){const p=[];Object.keys(S.horas).forEach(d=>((S.horas[d]||{}).s||[]).forEach(x=>{if(x.lid===id)p.push({d,ini:Number(x.ini)||0,min:Number(x.min)||0});}));
+  if(!p.length)return '';p.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.ini-b.ini);const t=p.reduce((n,x)=>n+x.min,0);
+  return '<div class="note">⏱ '+fmtH(t/60)+(p.length>1?' ('+p.map((x,i)=>'parte '+(i+1)+': '+fmtH(x.min/60)).join(' · ')+')':'')+'</div>';}
 const listaTag=l=>'Lista'+(l.plat?' · '+l.plat:'');
 
 /* ========== Armazenamento (banco da página + cópia no navegador) ========== */
@@ -1476,7 +1480,7 @@ function vQuestoes(){
       <div class="fa"><button class="btn">Adicionar lista</button></div></form>${platList()}</div>`;
     const ls=S.listas.slice().sort((a,b)=>(a.feita?1:0)-(b.feita?1:0)||((a.lim||'9')<(b.lim||'9')?-1:1));
     h+=`<div class="card"><h2>Listas</h2>${ls.length?`<div class="tw"><table><thead><tr><th>Limite</th><th>Matéria</th><th>Assunto</th><th class="num">Questões</th><th>Prior.</th><th>Status</th><th></th></tr></thead><tbody>
-    ${ls.map(l=>`<tr><td>${l.lim?br(l.lim):'—'}</td><td>${esc(matName(l.mat))}</td><td>${esc(assuntoName(l))}</td><td class="num">${l.n}</td><td>${esc(l.pri||'')}</td>
+    ${ls.map(l=>`<tr><td>${l.lim?br(l.lim):'—'}</td><td>${esc(matName(l.mat))}</td><td>${esc(assuntoName(l))}${listaTempo(l.id)}</td><td class="num">${l.n}</td><td>${esc(l.pri||'')}</td>
     <td>${l.feita?`<span class="tag good">feita · ${l.ac}/${l.n}</span>`:l.lim&&l.lim<T?'<span class="tag bad">atrasada</span>':l.lim===T?'<span class="tag today">hoje</span>':'<span class="tag">pendente</span>'}</td>
     <td class="ra">${l.feita?'':`<form class="f inl" data-form="lista-done" data-id="${l.id}"><div class="fld"><input name="ac" type="number" min="0" max="${l.n}" placeholder="acertos" aria-label="Acertos" required></div><button class="btn sm">Concluir</button></form>`}<button class="linkbtn" data-act="tm-lista" data-id="${l.id}">cronometrar</button> <button class="linkbtn" data-act="lista-del" data-id="${l.id}">apagar</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Cadastre a primeira lista de exercícios.</div>'}</div>`;
   }
@@ -2241,7 +2245,7 @@ function tmClear(){tmMem=null;try{localStorage.removeItem(TM_KEY);}catch(e){}doc
 const tmElapsed=o=>Math.max(0,(o.acc||0)+(o.st==='run'?Date.now()-o.t0:0));
 function tmFmt(ms){const s=Math.floor(ms/1000);return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60);}
 const tmOff=e=>326.73*(1-((e/1000)%3600)/3600);
-const tmName=o=>{const n=sessNome(o);return actName(o.mat)+(n?' · '+n:'');};
+const tmName=o=>{const n=sessRot(o);return actName(o.mat)+(n?' · '+n:'');};
 function tmStartLista(l){tmSet({id:uid(),st:'run',t0:Date.now(),acc:0,started:Date.now(),mat:l.mat,lid:l.id,...(l.aid?{aid:l.aid}:{}),lab:assuntoName(l)});}
 function tmStartAula(a){tmSet({id:uid(),st:'run',t0:Date.now(),acc:0,started:Date.now(),mat:a.m,aid:a.id,lab:aulaLabel(a.id)});}
 function tmTick(){const o=tmGet();if(!o)return;const e=tmElapsed(o),t=tmFmt(e);
@@ -2322,13 +2326,13 @@ VIEWS.horas=()=>{const box=document.createElement('div');box.innerHTML=vH0();
  box.querySelectorAll('table').forEach(t=>{t.querySelectorAll('tr').forEach((tr,i)=>del[ds[i]]=tr.querySelector('button')?.outerHTML||'');t.closest('.card').remove();});
  const sub=box.querySelector('.head p');if(sub)sub.textContent='Seu tempo e suas atividades, dia a dia.';
  const D={},put=(d,tipo,txt,ini,med)=>{if(d)(D[d]=D[d]||[]).push({tipo,txt,ini,med});};
- ds.forEach(d=>{D[d]=D[d]||[];(S.horas[d].s||[]).forEach(s=>put(d,'Cronômetro',[sessNome(s)||actName(s.mat),s.lid&&s.aid?'aula: '+aulaLabel(s.aid):''].filter(Boolean).join(' · '),s.ini||0,fmtH(s.min/60)));});
+ ds.forEach(d=>{D[d]=D[d]||[];(S.horas[d].s||[]).forEach(s=>put(d,'Cronômetro',sessRot(s)||actName(s.mat),s.ini||0,fmtH(s.min/60)));});
  const IC={'Cronômetro':'horas','Questões':'questoes','Lista de questões':'questoes','Aula':'aulas','Revisão':'revisao'};
  const li=x=>`<li title="${esc(x.tipo+(x.ini?' às '+new Date(x.ini).toTimeString().slice(0,5):'')+': '+x.txt)}"><svg viewBox="0 0 24 24" role="img" aria-label="${x.tipo}">${ICO[IC[x.tipo]]||''}</svg><span>${esc(x.txt)}</span>${x.med?`<b>${x.med}</b>`:''}</li>`;
  const dia=d=>{const h=S.horas[d],dt=new Date(d+'T12:00'),T=today();
   const nome=d===T?'Hoje':d===addDays(T,-1)?'Ontem':dt.toLocaleDateString('pt-BR',{weekday:'long'}).replace('-feira','').replace(/^./,c=>c.toUpperCase());
   const q=qBase().filter(x=>x.data===d),n=q.reduce((a,x)=>a+num(x.n),0),ac=q.reduce((a,x)=>a+num(x.ac),0),G={};
-  (h&&h.s||[]).forEach(x=>{const t=[sessNome(x)||actName(x.mat),x.lid&&x.aid?'aula: '+aulaLabel(x.aid):''].filter(Boolean).join(' · ');G[t]=(G[t]||0)+(Number(x.min)||0);});
+  (h&&h.s||[]).forEach(x=>{const t=sessRot(x)||actName(x.mat);G[t]=(G[t]||0)+(Number(x.min)||0);});
   return `<div class="rdia"><div class="rd-top"><b>${nome}</b><small>${d.slice(8)}/${d.slice(5,7)}</small>${n?`<span class="rd-q">${n} questões, ${pct(ac,n)}% de acerto</span>`:''}<em>${h?fmtH(h.h+h.m/60):''}</em><span class="rd-x">${(del[d]||'').replace('>apagar<',` aria-label="Apagar o registro de ${br(d)}" title="Apagar dia">✕<`)}</span></div>${Object.keys(G).length?`<ul>${Object.entries(G).map(([t,m])=>`<li><span title="${esc(t)}">${esc(t)}</span><b>${fmtH(m/60)}</b></li>`).join('')}</ul>`:''}</div>`;};
  {const T=today(),m=ui.hmM||T.slice(0,7),sel=ui.hmD&&ui.hmD.slice(0,7)===m?ui.hmD:(m===T.slice(0,7)?T:m+'-01'),[y,mm]=m.split('-').map(Number),n=new Date(y,mm,0).getDate(),vz=(new Date(y,mm-1,1).getDay()+6)%7;
  let g='<span></span>'.repeat(vz),tm=0,dias=0;
