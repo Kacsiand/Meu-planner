@@ -1217,7 +1217,7 @@ function faseMgr(){
 const TPRI={Alta:1,Normal:2,Baixa:3};
 function tdList(tab,w1){const A=S.tarefas.filter(t=>!t.feita),k=t=>t.prazo||'9';
   const ord=(a,b)=>k(a)<k(b)?-1:k(a)>k(b)?1:(TPRI[a.pri]||2)-(TPRI[b.pri]||2)||(a.t<b.t?-1:1);
-  if(tab==='todas')return [...A.sort(ord),...S.tarefas.filter(t=>t.feita).sort((a,b)=>a.feita<b.feita?1:-1)];
+  if(tab==='todas'){const H=today(),fica=t=>!t.feita||t.feita===H;return [...S.tarefas.filter(fica).sort(ord),...S.tarefas.filter(t=>!fica(t)).sort((a,b)=>a.feita<b.feita?1:-1)];}
   if(tab==='sem')return A.filter(t=>t.prazo&&t.prazo<=w1).sort(ord);
   if(tab==='prox')return A.filter(t=>t.prazo&&t.prazo>w1).sort(ord);
   if(tab==='feitas')return S.tarefas.filter(t=>t.feita).sort((a,b)=>a.feita<b.feita?1:-1);
@@ -1287,6 +1287,35 @@ function vFase(){
   }
   if(ui.faseOpen)h+=faseMgr();
   return h+'</section>';
+}
+/* v45: pilha do Início (Tarefas + Hábitos). Hábitos ficam em S.meta.pilhaHab: salvam, exportam e sincronizam com o resto. */
+const habitos=()=>S.meta.pilhaHab=S.meta.pilhaHab||[];
+const HAB_SUG=['Beber água','Ler 10 páginas','Alongar','Dormir cedo'];
+function habSeq(h){let d=today(),n=0;if(!h.feitos[d])d=addDays(d,-1);while(h.feitos[d]){n++;d=addDays(d,-1);}return n;}
+function habPe(card,tot){
+  const L=habitos(),n=L.filter(h=>h.feitos[today()]).length;
+  return card.replace(/<\/section>\s*$/,`<div class="hab-pe"><button type="button" class="hab-abre" data-act="tab" data-k="tdPop" data-v="1" aria-label="Gerenciar tarefas"><svg class="pe-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l2 2 4-4M3 17l2 2 4-4M13 7h8M13 17h8"/></svg>Tarefas${tot?`<em>${S.tarefas.filter(t=>t.feita).length}/${tot}</em>`:''}</button><button type="button" class="hab-abre" data-act="hab-abrir"><i class="sim"></i>Hábitos${L.length?`<em>${n}/${L.length}</em>`:''}</button></div></section>`);
+}
+function vHabPop(){
+  if(!ui.habPop)return '';
+  const L=habitos(),T=today(),w0=weekStart(T),sem=[0,1,2,3,4,5,6].map(i=>addDays(w0,i)),DS=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
+  const n=L.filter(h=>h.feitos[T]).length,tudo=L.length&&n===L.length,ed=ui.habEd?L.find(x=>x.id===ui.habEd):null;
+  const msg=!L.length?'Plante o primeiro hábito':tudo?'Tudo feito hoje, que orgulho':n?(L.length-n===1?'Só falta um':'Faltam '+(L.length-n)+', sem pressa'):'Um de cada vez';
+  let carinha='';try{carinha=cqFace(!!n,tudo?'festa':n?'abriu':'');}catch(e){}
+  const abre=ui.habNovo?' abre':'';ui.habNovo=false;
+  return `<div class="td-pop hab-pop${abre}" role="dialog" aria-modal="true" aria-label="Meus hábitos"><div class="hab-jan">
+  <header class="hab-capa"><button type="button" class="td-x hab-x" data-act="tab" data-k="habPop" data-v="" aria-label="Fechar">×</button>
+    <i class="d1 sim"></i><i class="d2 sim"></i><i class="d3 sim"></i><i class="d4 sim"></i>
+    <div class="hab-rosto">${carinha}</div><h2>Meus hábitos</h2><p>${msg}</p>
+    ${L.length?`<div class="hab-conta" aria-label="${n} de ${L.length} feitos hoje">${L.map((x,i)=>`<i class="sim${i<n?' on':''}"></i>`).join('')}</div>`:''}</header>
+  <div class="hab-corpo">${L.length?`<ul class="hab-l">${L.map(x=>{const s=habSeq(x),ok=!!x.feitos[T];
+    return `<li class="${ok?'ok':''}${sem.every(d=>x.feitos[d])?' cheia':''}">
+    <div class="hab-nome"><b>${esc(x.nome)}</b><small>${s?s+(s===1?' dia seguido':' dias seguidos'):'comece hoje'}</small></div>
+    <span class="hab-a"><button type="button" data-act="hab-edit" data-id="${x.id}">editar</button><button type="button" data-act="hab-del" data-id="${x.id}">apagar</button></span>
+    <div class="hab-sem">${sem.map((d,i)=>`<button type="button" class="${d===T?'hoje':''}" data-act="hab-toggle" data-id="${x.id}" data-d="${d}" aria-pressed="${!!x.feitos[d]}" aria-label="${esc(x.nome)}, ${DS[i]} ${br(d)}" ${d>T?'disabled':''}><small>${'STQQSSD'[i]}</small><i class="sim"></i></button>`).join('')}</div></li>`;}).join('')}</ul>`
+  :`<p class="hab-dica">Escolha um para começar, ou escreva o seu</p><div class="hab-sug">${HAB_SUG.map(x=>`<button type="button" data-act="hab-sug" data-v="${x}"><i class="sim"></i>${x}</button>`).join('')}</div>`}</div>
+  <form class="f hab-novo" data-form="hab-add" data-id="${ed?ed.id:''}"><input name="nome" required maxlength="40" placeholder="Novo hábito…" aria-label="Nome do hábito" value="${ed?esc(ed.nome):''}">${ed?'<button type="button" class="hab-nao" data-act="hab-cancel">cancelar</button>':''}<button class="hab-ok">${ed?'Salvar':'Adicionar'}</button></form>
+  </div></div>`;
 }
 function vInicio(){
   const T=today(),now=new Date(),hr=now.getHours(),mk=T.slice(0,7);
@@ -1360,9 +1389,15 @@ function vInicio(){
   const kpi=[kp('horas','Horas na semana',fmtH(hSem),hMetaS?'de '+fmtH(hMetaS)+' · hoje '+fmtH(hHoje):'hoje '+fmtH(hHoje)),kp('questoes','Questões na semana',qSem,'hoje '+qHoje+(qMetaS?' · meta '+qMetaS:'')),kp('estatisticas','Aproveitamento',qrS.n?pct(qrS.ac,qrS.n)+'%':'—',qrS.n?qrS.ac+' acertos na semana':'sem questões na semana'),kp('redacoes','Redações realizadas',nRed,nRed?nRedC+' corrigida'+(nRedC===1?'':'s')+' · '+(nRed-nRedC)+' a corrigir':'nenhuma ainda')];
   const tdTot=S.tarefas.length;
   const tdCard=vTarefas(false).replace(/<\/section>\s*$/,`<button type="button" class="linkbtn ini-all" data-act="tab" data-k="tdPop" data-v="1">Gerenciar tarefas (${tdTot} no total)</button></section>`);
-  const tdPop=ui.tdPop&&!pendingConf?`<div class="td-pop" role="dialog" aria-modal="true" aria-label="Gerenciar tarefas"><div class="td-box"><button type="button" class="btn sec sm td-x" data-act="tab" data-k="tdPop" data-v="">Fechar</button>${vTarefas(true).replace(/(id|for)="(td[pmr])"/g,'$1="$2x"')}</div></div>`:'';
+  const tdPop=(()=>{
+    if(!ui.tdPop){ui.tdAnim=false;return '';}
+    const abre=ui.tdAnim?'':' abre';ui.tdAnim=true;
+    const n=S.tarefas.filter(t=>t.feita).length;
+    const conta='';
+    return `<div class="td-pop hab-pop tar-pop${abre}" role="dialog" aria-modal="true" aria-label="Gerenciar tarefas"><div class="tar-wrap"><i class="e1 sim"></i><i class="e2 sim"></i><i class="e3 sim"></i><i class="e4 sim"></i><button type="button" class="td-x hab-x" data-act="tab" data-k="tdPop" data-v="" aria-label="Fechar">×</button><div class="td-box tar-box">${vTarefas(true).replace(/(id|for)="(td[pmr])"/g,'$1="$2x"').replace('<form class="f td-f"',()=>conta+'<form class="f td-f"')}</div></div></div>`;
+  })();
   const h=`<div class="ini"><section class="ini-top2"><div class="ini-hero"><div><p class="ini-nome">Meu planner de estudos</p><p class="ini-date">${esc(dt)}</p><h1>${gr}!</h1><p class="ini-sub">${esc(qt)}</p></div>${HERO}</div><div class="ini-k4">${kpi.join('')}</div></section>
-    ${vComeco()}<div class="ini-grid"><div class="ini-col">${tdCard}${rvCard}</div><div class="ini-col">${semana}${vCal()}</div><div class="ini-col">${dific}${redC}</div></div><div class="ini-wide">${recentes}</div>${tdPop}</div>`;
+    ${vComeco()}<div class="ini-grid"><div class="ini-col">${(()=>{try{return habPe(vTarefas(false),tdTot);}catch(e){console.error(e);return tdCard;}})()}${rvCard}</div><div class="ini-col">${semana}${vCal()}</div><div class="ini-col">${dific}${redC}</div></div><div class="ini-wide">${recentes}</div>${tdPop}${(()=>{try{return vHabPop();}catch(e){console.error(e);return '';}})()}</div>`;
   return h;}
 function vSemana(){
   const cur=semanaAtual(),sel=ui.sem==null?cur:ui.sem,ini=semInicio(sel),fim=addDays(ini,6),isCur=sel===cur;
@@ -1843,8 +1878,8 @@ const row=(id,t,d,c)=>`<div class="srow"><div class="stx"><label for="${id}">${t
 
 /* ========== Roteamento e render ========== */
 let ERR={},pendingConf=null;
-function ask(msg,fn){pendingConf={msg,fn};render();window.scrollTo(0,0);}
-const DELMSG={'materia-del':'Apagar esta matéria, as aulas dela e o histórico de revisões?','tm-discard':'Descartar esta sessão do cronômetro sem registrar o tempo?','mat-del':'Apagar este assunto e o histórico de revisões dele?','td-del':'Apagar esta tarefa?','td-clear':'Apagar todas as tarefas concluídas?','fase-del':'Apagar esta fase? Seus registros de estudo não são afetados.','erro-del':'Apagar este erro?','q-del':'Apagar este registro de questões?','lista-del':'Apagar esta lista? O histórico de tempo e questões é mantido.','hora-del':'Apagar todas as horas deste dia?','red-del':'Apagar esta redação?','red-out-del':'Apagar esta redação?','link-del':'Apagar este link?','sim-del':'Apagar este simulado e as questões somadas a partir dele? Os erros do caderno ligados a ele são mantidos.','prova-del':'Apagar esta prova e as questões somadas a partir dela?'};
+function ask(msg,fn){pendingConf={msg,fn};render();}
+const DELMSG={'materia-del':'Apagar esta matéria, as aulas dela e o histórico de revisões?','tm-discard':'Descartar esta sessão do cronômetro sem registrar o tempo?','mat-del':'Apagar este assunto e o histórico de revisões dele?','td-del':'Apagar esta tarefa?','hab-del':'Apagar este hábito?','td-clear':'Apagar todas as tarefas concluídas?','fase-del':'Apagar esta fase? Seus registros de estudo não são afetados.','erro-del':'Apagar este erro?','q-del':'Apagar este registro de questões?','lista-del':'Apagar esta lista? O histórico de tempo e questões é mantido.','hora-del':'Apagar todas as horas deste dia?','red-del':'Apagar esta redação?','red-out-del':'Apagar esta redação?','link-del':'Apagar este link?','sim-del':'Apagar este simulado e as questões somadas a partir dele? Os erros do caderno ligados a ele são mantidos.','prova-del':'Apagar esta prova e as questões somadas a partir dela?'};
 const EDIT={sim:()=>S.sims,prova:()=>S.provas,red:()=>S.red,'red-out':()=>S.redOutras,erro:()=>S.erros,q:()=>S.q,link:()=>S.links};
 const FORMK={sim:'sim-add',prova:'prova-add',red:'red-add','red-out':'red-out-add',erro:'erro-add',q:'q-add',link:'link-add'};
 const KEEP={erro:['refeito','corr','tent','log','fp','fr'],q:['org','ref','rev','log','adi']};
@@ -2003,7 +2038,14 @@ function act(a,el){
   const id=el.dataset.id;
   switch(a){
     case 'menu':ui.menu=!ui.menu;break;
-    case 'tab':ui[el.dataset.k]=el.dataset.v;if(el.dataset.k==='per'){ui.off=0;ui.hGrp='';}break;
+    case 'hab-abrir':ui.habPop='1';ui.habNovo=true;ui.habEd='';ui.habDel='';break;
+    case 'hab-toggle':{const h=habitos().find(x=>x.id===id),d=el.dataset.d;if(!h||d>today())return;if(h.feitos[d])delete h.feitos[d];else h.feitos[d]=1;touch('core');
+      const hoje=el.classList.contains('hab-hoje'),sc=(document.querySelector('.hab-corpo')||{}).scrollTop||0;render();const cp=document.querySelector('.hab-corpo');if(cp)cp.scrollTop=sc;const b=document.querySelector((hoje?'.hab-hoje':'.hab-sem button')+'[data-id="'+id+'"][data-d="'+d+'"]');if(b)b.focus({preventScroll:true});return;}
+    case 'hab-sug':habitos().push({id:uid(),nome:el.dataset.v,feitos:{}});touch('core');break;
+    case 'hab-edit':ui.habEd=id;break;
+    case 'hab-cancel':ui.habEd='';break;
+    case 'hab-del':S.meta.pilhaHab=habitos().filter(x=>x.id!==id);if(ui.habEd===id)ui.habEd='';touch('core');break;
+    case 'tab':ui[el.dataset.k]=el.dataset.v;if((el.dataset.k==='tdPop'||el.dataset.k==='habPop')&&!el.dataset.v){ui.tdEd='';ui.habEd='';pendingConf=null;}if(el.dataset.k==='per'){ui.off=0;ui.hGrp='';}break;
     case 'theme-pick':{const e=document.documentElement.hasAttribute('data-dark')&&id!=='dark';TH=e&&id==='azulc'?{id:'dark',c:{}}:{id:id,c:{},escuro:e};}saveTheme();applyTheme();break;
     case 'theme-reset':TH={id:'pessego',c:{}};saveTheme();applyTheme();break;
     case 'nav-up':case 'nav-down':{const o=navList().map(n=>n[0]),i=o.indexOf(id),j=a==='nav-up'?i-1:i+1;if(i>=0&&j>=0&&j<o.length){o.splice(j,0,o.splice(i,1)[0]);saveNav(o);}break;}
@@ -2182,6 +2224,7 @@ function form0(k,f){
       if(cur)Object.assign(cur,{nome:nm,ini:a,fim:b,obj});else F.push({id:uid(),nome:nm,ini:a,fim:b,obj});
       ui.faseEd='';ui.faseDraft=null;touch('core');break;}
     case 'mat-criar':{criarMat(v('nome'));break;}
+    case 'hab-add':{const nome=v('nome');if(!nome)break;const cur=habitos().find(x=>x.id===f.dataset.id);if(cur)cur.nome=nome;else habitos().push({id:uid(),nome,feitos:{}});ui.habEd='';touch('core');break;}
     case 'pdf-save':{const u=v('url').trim(),id=f.dataset.id;if(u&&!/^https?:\/\//i.test(u)){ui.flash='O link precisa começar com http:// ou https://.';break;}S.meta.pdfs=Object.assign({},S.meta.pdfs);if(u)S.meta.pdfs[id]=u;else delete S.meta.pdfs[id];ui.pdfId=null;touch('core');break;}
     case 'aulas-add':{const nome=v('mat').trim(),L=v('aulas').split('\n').map(x=>x.trim()).filter(Boolean);if(!nome||!L.length)break;
       let M=MATS.find(x=>x.nome.toLowerCase()===nome.toLowerCase());
@@ -2270,6 +2313,7 @@ function tmStartLista(l){tmSet({id:uid(),st:'run',t0:Date.now(),acc:0,started:Da
 function tmStartAula(a){tmSet({id:uid(),st:'run',t0:Date.now(),acc:0,started:Date.now(),mat:a.m,aid:a.id,lab:aulaLabel(a.id)});}
 function tmTick(){const o=tmGet();if(!o)return;const e=tmElapsed(o),t=tmFmt(e);
   document.querySelectorAll('[data-tm]').forEach(x=>{if(x.textContent!==t)x.textContent=t;});
+  tmVigia(o,e);const pz=document.querySelector('[data-pausa]');if(pz){pz.textContent=tmFalta(e);pz.nextElementSibling.style.setProperty('--p',(e%(tmCfg().f*60000))/(tmCfg().f*600)+'%');}
   const r=document.getElementById('tmring');if(r)r.style.strokeDashoffset=tmOff(e);
   document.title=(o.st==='run'?'⏱ ':'⏸ ')+t+' · Meu planner';}
 setInterval(tmTick,1000);
@@ -2287,6 +2331,39 @@ function tmFinish(ok){const o=tmGet();if(!o)return;const ms=tmElapsed(o),min=Mat
   touch('horas');ui.flash='Sessão registrada: '+fmtH(add/60)+' em '+br(d)+' ('+tmName(o)+').';}
 function tmChip(){const o=tmGet();if(!o)return '';
   return `<a class="tmchip" href="#horas" aria-label="Cronômetro ${o.st==='run'?'rodando':'em pausa'}: ${esc(tmName(o))}"><span class="pdot ${o.st==='run'?'run':''}"></span><time data-tm>${tmFmt(tmElapsed(o))}</time></a>`;}
+const tmCfg=()=>Object.assign({f:25,d:5},S.meta.pausa||{});
+function tmFalta(e){const f=tmCfg().f*60000;return 'Próxima pausa em '+Math.ceil((f-e%f)/60000)+' min';}
+let tmAC;
+const tmModo=()=>{try{return localStorage.getItem('tm-modo')||'som';}catch(x){return 'som';}};
+const TMM={som:'Som',vibrar:'Vibrar',ambos:'Som e vibrar'};
+document.addEventListener('click',e=>{if(!e.target.closest('[data-tmmodo]'))return;const k=Object.keys(TMM),m=k[(k.indexOf(tmModo())+1)%3];try{localStorage.setItem('tm-modo',m);}catch(x){}render();if(m!=='som'&&navigator.vibrate)navigator.vibrate(200);});
+function tmSom(){if(tmModo()!=='som'&&navigator.vibrate)navigator.vibrate([250,120,250,120,250]);if(tmModo()==='vibrar')return;try{tmAC.resume();[659,784,988].forEach((hz,i)=>{const o=tmAC.createOscillator(),g=tmAC.createGain(),t=tmAC.currentTime+i*.22;o.frequency.value=hz;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(tmAC.destination);o.start(t);o.stop(t+.5);});}catch(x){}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-act^="tm-"],[data-form="tm-start"] button,[data-tmaviso]')){try{tmAC=tmAC||new AudioContext();tmAC.resume();}catch(x){}}
+  if(e.target.closest('[data-tmaviso]')){tmSom();if(window.Notification&&Notification.permission==='default')Notification.requestPermission().then(()=>render());tmAvisa('Teste de aviso','É assim que eu te chamo.',true);}},true);
+let cqUlt=0;
+window.cqSom=()=>{if(Date.now()-cqUlt<1500||!tmAC)return;cqUlt=Date.now();try{tmAC.resume();[523,659,784,1047,1319].forEach((hz,i)=>{const o=tmAC.createOscillator(),g=tmAC.createGain(),t=tmAC.currentTime+i*.09;o.type='triangle';o.frequency.value=hz;g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+(i===4?.8:.25));o.connect(g).connect(tmAC.destination);o.start(t);o.stop(t+.85);});}catch(x){}};
+document.addEventListener('pointerdown',()=>{try{tmAC=tmAC||new AudioContext();}catch(x){}},{once:true});
+function tmAvisa(t,x,mudo){if(!mudo)tmSom();
+  document.querySelectorAll('.tm-aviso').forEach(n=>n.remove());let p=document.querySelector('.cq-pilha');if(!p){p=document.createElement('div');p.className='cq-pilha';document.body.appendChild(p);}
+  const n=document.createElement('div');n.className='cq-toast tm-aviso '+window.periodoAtual();n.setAttribute('role','alert');n.innerHTML=`${tmBicho('run')}<a href="#horas"><b>${t}</b><span>${x}</span></a><button type="button" aria-label="Fechar aviso">✕</button>`;n.querySelector('button').onclick=()=>n.remove();p.appendChild(n);
+  try{if(Notification.permission==='granted'){const op={body:x,tag:'tm-pausa'},direto=()=>{try{new Notification(t,op);}catch(y){}};navigator.serviceWorker?navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(t,op):direto()).catch(direto):direto();}}catch(y){}}
+function tmVigia(o,e){const c=tmCfg(),k=Math.floor(e/(c.f*60000));
+  if(o.st==='run'){const mudou=o.pz||o.voltou;if(o.pz){delete o.pz;delete o.voltou;}if(k>(o.av||0)){o.av=k;tmSet(o);tmAvisa('Hora da pausa!',`Toque em Pausar e descanse ${c.d} min.`);}else if(mudou)tmSet(o);}
+  else if(!o.pz){o.pz=Date.now();tmSet(o);}
+  else if(!o.voltou&&Date.now()-o.pz>=c.d*60000){o.voltou=1;tmSet(o);tmAvisa('Bora voltar?','Sua pausa acabou.');}}
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.tmcfg;if(!k)return;const c=tmCfg();c[k]=Math.min(180,Math.max(1,parseInt(e.target.value)||c[k]));S.meta.pausa=c;
+  const o=tmGet();if(o){o.av=Math.floor(tmElapsed(o)/(c.f*60000));tmSet(o);}touch('core');render();});
+function tmBicho(est){const olhos=est==='pause'?'M21 30q4 4 8 0M35 30q4 4 8 0M29 39h6':'M21 31q4-5 8 0M35 31q4-5 8 0M27 37q5 7 10 0';
+  const um=(p,corpo,dy,extra)=>`<g class="p-${p}">${corpo}<g transform="translate(0 ${dy})"><path class="rosto" d="${olhos}"/><g fill="#f59a9a" opacity=".7"><circle cx="19" cy="37" r="3.5"/><circle cx="45" cy="37" r="3.5"/></g></g>${extra}<path class="livro" d="M17 49q8-4 15 1 7-5 15-1v11q-8-4-15 1-7-5-15-1zM32 50v11"/></g>`;
+  const br=[[1,12,4],[63,30,3],[5,50,2.6]].map(([x,y,r],i)=>`<path class="brilho" style="animation-delay:${i*.6}s" d="M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}Z"/>`).join('');
+  return `<svg viewBox="-6 -9 76 75" aria-hidden="true"><circle class="halo" cx="32" cy="32" r="33"/>${br}${
+   um('manha','<path class="gira" d="M32 3l6 9 11-4v12l12 4-8 8 8 8-12 4v12l-11-4-6 9-6-9-11 4V44L3 40l8-8-8-8 12-4V8l11 4z" fill="#ffd45c"/><circle cx="32" cy="32" r="19" fill="#ffe58f"/>',0,'<g fill="#f59ab5"><circle cx="49" cy="9" r="4"/><circle cx="55" cy="14" r="4"/><circle cx="52" cy="20" r="4"/><circle cx="45" cy="19" r="4"/><circle cx="43" cy="12" r="4"/></g><circle cx="49" cy="15" r="3" fill="#fff"/>')}${
+   um('tarde','<circle cx="47" cy="18" r="11" fill="#ffc94d"/><path d="M47 1v4M59 6l-3 3M64 18h-4" stroke="#ffc94d" stroke-width="3" stroke-linecap="round"/><path d="M16 50a14 14 0 0 1 0-28 18 18 0 0 1 33 3 12.500 12.500 0 0 1-1 25z" fill="#ffc4bd"/>',3,'<path d="M8 20c0-8 6-11 13-10 0 8-5 12-13 10z" fill="#e8894a"/>')}${
+   um('noite','<path class="nuv" d="M2 54a8 8 0 0 1 7-12 10 10 0 0 1 15 6v10H7a6 6 0 0 1-5-4z"/><circle cx="32" cy="34" r="25" fill="#ffe08a"/><path d="M53 20C62 38 49 59 32 59q-11 0-18-7C34 58 57 44 53 20z" fill="#f5c85a" opacity=".75"/><circle cx="50" cy="42" r="4" fill="#f2c04e"/><circle cx="14" cy="42" r="2.5" fill="#f5cd66"/><circle cx="45" cy="50" r="2" fill="#f2c04e"/><path d="M11 37q0 9 6 14" fill="none" stroke="#fff6cf" stroke-width="3" stroke-linecap="round"/>',0,'<path d="M9 24C11 6 28-5 43 1c11 4 17 15 18 29-4-7-7-10-11-11C36 13 20 15 9 24z" fill="#9b8ade"/><path d="M9 24Q28 11 51 19" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M61 37v6" stroke="#9b8ade" stroke-width="1.2"/><path d="M61 42l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" fill="#f5c451"/><circle cx="61" cy="32" r="5.5" fill="#fff" stroke="#9b8ade" stroke-width="1.5"/><path fill="#ffe08a" d="M29 3l1.3 3 3 1.3-3 1.3-1.3 3-1.3-3-3-1.3 3-1.3zM45 8l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>'+(est==='pause'?'<path d="M-4 16h7l-7 8h7M5 5h5l-5 6h5" fill="none" stroke="#9b8ade" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>':''))}</svg>`;}
+function tmAmigo(o){const est=!o?'idle':o.st==='run'?'run':'pause',c=tmCfg(),campo=(k,t)=>`<label>${t}<input class="mini" type="number" min="1" max="180" data-tmcfg="${k}" value="${c[k]}"></label>`;
+  return `<div class="amigo">${tmBicho(est)}<b>${est==='run'?'Tô estudando com você':est==='pause'?'Descansando um pouquinho':'Vamos começar?'}</b>
+  <div class="tmcfg">${campo('f','Foco (min)')}${campo('d','Pausa (min)')}</div>
+  <button type="button" class="linkbtn" data-tmaviso>${window.Notification&&Notification.permission==='default'?'Ativar e testar aviso':'Testar aviso'}</button>${navigator.vibrate&&matchMedia('(pointer:coarse)').matches?`<button type="button" class="linkbtn" data-tmmodo>Aviso: ${TMM[tmModo()]}</button>`:''}</div>`;}
 function timerCard(){
   const o=tmGet(),e=o?tmElapsed(o):0,run=o&&o.st==='run',T=today(),ss=(S.horas[T]&&S.horas[T].s)||[];
   const state=!o?'Pronto para começar':run?'Estudando agora':'Em pausa';
@@ -2303,12 +2380,13 @@ function timerCard(){
       <p class="note">O tempo é calculado pelo relógio, então continua certo se você atualizar ou fechar a página. Ao finalizar, entra no total do dia em Cronômetro.</p>`;
   else side=`<div class="tmwho"><span class="pdot ${run?'run':''}"></span>${esc(tmName(o))}${listaParte(o)}</div>
       ${listaDe(o.lid)?`<div class="fld"><label for="tmqn">Questões feitas agora (opcional)</label><input id="tmqn" type="number" min="0" max="${listaDe(o.lid).n}" value="${o.qn||''}"></div>`:''}
+      <div class="tmfoco"><span data-pausa>${tmFalta(e)}</span><i style="--p:${(e%(tmCfg().f*60000))/(tmCfg().f*600)}%"></i></div>
       <div class="tmacts">${run?`<button class="btn sec lg" data-act="tm-pause">${SV('M9 5v14M15 5v14')} Pausar</button>`:`<button class="btn lg" data-act="tm-resume">${SV('M8 5v14l11-7z')} Continuar</button>`}
       <button class="btn ${run?'':'sec'} lg" data-act="tm-finish">${SV('m5 12 5 5 9-10')} Finalizar</button>
       <button class="linkbtn" data-act="tm-discard">descartar</button></div>
       <p class="note">Começou às ${new Date(o.started).toTimeString().slice(0,5)}${o.st==='pause'?' · pausado, o tempo parado não conta':''}.</p>`;
   return `<div class="card"><div class="chead"><h2>Cronômetro de estudo</h2></div><div class="sr" aria-live="polite">${state}${o?': '+esc(tmName(o)):''}</div>
-    <div class="tmcard">${ring}<div class="tmside">${side}</div></div>
+    <div class="tmcard">${ring}<div class="tmside ${o?'on':''}">${side}</div>${tmAmigo(o)}</div>
     ${ss.length?`<div class="tmlist"><h3>Sessões de hoje</h3><ul class="list">${ss.map(x=>`<li><span>${esc(tmName(x))}${listaDe(x.lid)?listaParte(x)+(x.qn?' · '+x.qn+' questões':''):''}</span><span class="tag">${fmtH(x.min/60)}</span></li>`).join('')}</ul></div>`:''}</div>`;}
 function enhanceNums(){document.querySelectorAll('input[type=number]:not([data-st])').forEach(i=>{i.setAttribute('data-st','1');
   if(i.closest('form.inl,.opl')||i.classList.contains('mini'))return;
@@ -2374,7 +2452,10 @@ async function backup(manual){if(busy)return;busy=true;
  }catch(e){bmsg='Backup não realizado: '+e.message;}busy=false;render();}
 function extra(){const main=document.querySelector('main');if(!main)return;const h1=main.querySelector('h1');if(!h1)return;
  if(/^(Boa?|Bom) /.test(h1.textContent)){const g=h1.textContent.replace(/[!,].*$/,''),n=S.meta.nome;h1.innerHTML=`${g}${n?', <mark>'+esc(n)+'</mark>':''}! <button class="nm" aria-label="Editar nome">✎</button>`;
-  h1.querySelector('button').onclick=()=>{const v=prompt('Seu nome',S.meta.nome||'');if(v!==null){S.meta.nome=v.trim();touch('core');render();}};}
+  h1.querySelector('button').onclick=()=>{const d=document.createElement('div');d.className='banner warn';d.setAttribute('role','alertdialog');d.setAttribute('aria-label','Seu nome');
+   d.innerHTML='<span>Seu nome</span><input maxlength="40" aria-label="Seu nome"><span class="rowflex"><button type="button" class="btn sm">Salvar</button><button type="button" class="btn sec sm">Cancelar</button></span>';
+   const i=d.querySelector('input'),[ok,no]=d.querySelectorAll('button'),salvar=()=>{S.meta.nome=i.value.trim();d.remove();touch('core');render();};
+   i.value=S.meta.nome||'';ok.onclick=salvar;no.onclick=()=>d.remove();i.onkeydown=e=>{if(e.key==='Enter')salvar();if(e.key==='Escape')d.remove();};document.body.appendChild(d);i.focus();};}
  if(h1.textContent==='Ajustes'){const u=localStorage.getItem('planner-bkp');main.querySelector('#aj-dados .scard.danger').insertAdjacentHTML('beforebegin',`<div class="card aj-bkp"><h2>Backup semanal</h2><p class="note">Último backup confirmado: ${u?br(u):'nenhum'}. ${esc(bmsg)}</p><div class="rowflex"><button class="btn" id="bn">Fazer backup agora</button>${window.showDirectoryPicker?'<button class="btn sec" id="bp">Escolher pasta</button>':'<span class="note">Este navegador não permite escolher pasta.</span>'}</div></div>`);
   main.querySelector('#bn').onclick=()=>backup(true);const p=main.querySelector('#bp');if(p)p.onclick=async()=>{try{dir=await showDirectoryPicker({mode:'readwrite'});await idb('readwrite',dir);backup(true);}catch(e){}};}
  const u=localStorage.getItem('planner-bkp');if(!(new Date().getDay()===0&&u!==today()&&S.meta.lastExport!==today())){document.querySelector('.bkav')?.remove();}else{}}
@@ -2406,7 +2487,7 @@ function extra2(){visual();const main=document.querySelector('main'),h=main?.que
  if(main.querySelector('.olivros')){main.querySelector('#oadd').onclick=()=>{obras().push({id:uid(),titulo:'',autor:'',pags:0,lidas:0,sit:ST[0],ini:'',fim:'',capa:''});salva();};
   main.querySelector('#omax').onchange=e=>{S.meta.omax=Math.max(1,+e.target.value||15);touch('core');};
   main.querySelector('#oplan').onclick=()=>{let d=new Date();obras().forEach(o=>{const n=Math.ceil((o.pags-o.lidas)/(S.meta.omax||15));if(o.sit==='Lido'||n<1)return;o.ini=iso(d);d.setDate(d.getDate()+n-1);o.fim=iso(d);d.setDate(d.getDate()+1);});salva();};
-  main.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('Remover este livro?')){S.meta.obras=obras().filter(o=>o.id!==b.dataset.del);salva();}});
+  main.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{e.preventDefault();ask('Remover este livro?',()=>{S.meta.obras=obras().filter(o=>o.id!==b.dataset.del);touch('core');});});
   main.querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>{const o=obras().find(x=>x.id===el.dataset.o),k=el.dataset.k;
    if(k==='capa'){const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=200;c.height=200*im.height/im.width;c.getContext('2d').drawImage(im,0,0,c.width,c.height);o.capa=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(im.src);salva();};im.src=URL.createObjectURL(el.files[0]);return;}
    o[k]=el.type==='number'?Math.max(0,+el.value||0):el.value;o.lidas=Math.min(o.lidas,o.pags);if(k==='sit'&&o.sit==='Lido')o.lidas=o.pags;touch('core');pintaObras(main,el,o);});}
@@ -2530,11 +2611,12 @@ const cqIco=(i,p)=>`<svg viewBox="0 0 48 48" aria-hidden="true">${CQI[p||window.
 const CQF={manha:['<path d="M32 3l6 9 11-4v12l12 4-8 8 8 8-12 4v12l-11-4-6 9-6-9-11 4V44L3 40l8-8-8-8 12-4V8l11 4z" fill="#ffd45c"/><circle cx="32" cy="32" r="18" fill="#ffe58f"/>',0],
  tarde:['<path d="M16 50a14 14 0 0 1 0-28 18 18 0 0 1 33 3 12.500 12.500 0 0 1-1 25z" fill="#ffc4bd"/>',3],
  noite:['<circle cx="32" cy="33" r="26" fill="#ffe08a"/><circle cx="47" cy="19" r="5" fill="#f5cd66"/>',0]};
-function cqFace(ok){const[corpo,dy]=CQF[window.periodoAtual()];
- return `<svg viewBox="0 0 64 64" aria-hidden="true">${corpo}<g transform="translate(0 ${dy})" fill="none" stroke="#5a3b3b" stroke-width="2.6" stroke-linecap="round">${ok?'<path d="M21 31q4-5 8 0M35 31q4-5 8 0M27 37q5 7 10 0"/>':'<path d="M21 30q4 4 8 0M35 30q4 4 8 0M29 39h6"/>'}</g>${ok?`<g fill="#f59a9a" opacity=".7"><circle cx="19" cy="${37+dy}" r="3.5"/><circle cx="45" cy="${37+dy}" r="3.5"/></g>`:'<path d="M48 6h9l-9 9h9" fill="none" stroke="#888" stroke-width="2.6" stroke-linejoin="round"/>'}</svg>`;}
+function cqFace(ok,humor){const[corpo,dy]=CQF[window.periodoAtual()];
+ const olhos=humor==='festa'?'<path d="M21 31q4-5 8 0M35 31q4-5 8 0"/><path d="M27 37q5 9 10 0z" fill="#5a3b3b" stroke-linejoin="round"/>':'';
+ return `<svg viewBox="0 0 64 64" aria-hidden="true">${corpo}<g transform="translate(0 ${dy})" fill="none" stroke="#5a3b3b" stroke-width="2.6" stroke-linecap="round">${olhos?olhos:ok?'<path d="M21 31q4-5 8 0M35 31q4-5 8 0M27 37q5 7 10 0"/>':'<path d="M21 30q4 4 8 0M35 30q4 4 8 0M29 39h6"/>'}</g>${ok?`<g fill="#f59a9a" opacity=".7"><circle cx="19" cy="${37+dy}" r="3.5"/><circle cx="45" cy="${37+dy}" r="3.5"/></g>`:'<path d="M48 6h9l-9 9h9" fill="none" stroke="#888" stroke-width="2.6" stroke-linejoin="round"/>'}</svg>`;}
 function cqToast(titulo,texto,mais){const p=window.periodoAtual();let pilha=document.querySelector('.cq-pilha');
  if(!pilha){pilha=document.createElement('div');pilha.className='cq-pilha';document.body.appendChild(pilha);}
- const t=document.createElement('div');t.className='cq-toast '+p+(mais?' cq-mais':'');t.setAttribute('role','status');
+ const t=document.createElement('div');t.className='cq-toast '+p+(mais?' cq-mais':'');t.setAttribute('role','status');window.cqSom&&window.cqSom();
  t.innerHTML=`${cqFace(true)}<a href="#conquistas"><small>${CQP[p][0]}</small><b>${esc(titulo)}</b><span>${esc(texto)}</span></a><button type="button" aria-label="Fechar aviso">✕</button>`;
  t.querySelector('button').onclick=()=>t.remove();pilha.appendChild(t);while(pilha.children.length>3)pilha.firstChild.remove();setTimeout(()=>t.remove(),9000);}
 function cqCheck(){if(saveSt==='load')return;const st=cqStats(),primeira=!S.meta.conq,C=S.meta.conq=S.meta.conq||{},novas=CQ.filter(c=>!C[c[0]]&&st[c[1]]>=c[2]);
@@ -3132,4 +3214,217 @@ html:root:root #root .ini .ini-hero h1{font-family:Fraunces,Georgia,serif!import
 html:root:root #root .ini .ini-hero .ini-date{margin:0 0 4px!important}
 html:root:root #root .ini .ini-hero p.ini-sub{margin:4px 0 0!important}
 </style>
+<style>
+/* v45: hábitos em janela flutuante, nas cores do tema e com o símbolo do período */
+.ini{--sim:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2048%2048%27%3E%3Ccircle%20cx%3D%2724%27%20cy%3D%2711%27%20r%3D%279%27/%3E%3Ccircle%20cx%3D%2737%27%20cy%3D%2721%27%20r%3D%279%27/%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2736%27%20r%3D%279%27/%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2736%27%20r%3D%279%27/%3E%3Ccircle%20cx%3D%2711%27%20cy%3D%2721%27%20r%3D%279%27/%3E%3Ccircle%20cx%3D%2724%27%20cy%3D%2725%27%20r%3D%2710%27/%3E%3C/svg%3E")}
+:root[data-periodo=tarde] .ini{--sim:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2048%2048%27%3E%3Cpath%20d%3D%27M24%2043C-1%2026%207%205%2018%207q5%201%206%207%201-6%206-7c11-2%2019%2019-6%2036z%27/%3E%3C/svg%3E")}
+:root[data-periodo=noite] .ini{--sim:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2048%2048%27%3E%3Cpath%20d%3D%27M24%203l6%2013%2015%202-11%2010%203%2015-13-8-13%208%203-15L3%2018l15-2z%27/%3E%3C/svg%3E")}
+.ini i.sim{display:block;background:currentColor;-webkit-mask:var(--sim) center/contain no-repeat;mask:var(--sim) center/contain no-repeat}
+#root .ini .card>.hab-pe{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:.6rem}
+#root .ini .hab-pe .ini-all{margin:0;padding:0;border:0;text-align:left}
+#root .ini .hab-abre{flex:none;display:flex;align-items:center;gap:6px;min-height:32px;padding:0 13px;margin-bottom:5px;border-radius:99px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 16%,var(--surface));box-shadow:0 5px 0 -3px color-mix(in srgb,var(--accent) 40%,var(--surface));color:var(--fg);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+.ini .hab-abre i.sim{width:13px;height:13px;color:var(--accent-strong)}.ini .hab-abre em{font-style:normal;font-weight:600;color:var(--muted)}
+#root .ini .hab-pop{grid-template-columns:minmax(0,1fr);justify-items:center;z-index:200;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);background:rgba(25,18,35,.45)}
+.ini .hab-jan{width:min(410px,100%);max-height:calc(100dvh - 3rem);display:flex;flex-direction:column;border-radius:32px;background:var(--surface);color:var(--fg);box-shadow:0 11px 0 -6px color-mix(in srgb,var(--accent) 55%,var(--surface)),0 22px 0 -13px color-mix(in srgb,var(--accent) 32%,var(--surface)),0 30px 70px -20px rgba(0,0,0,.55)}
+.ini .hab-pop.abre .hab-jan{animation:hab-abrir .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes hab-abrir{from{opacity:0;transform:translateY(30px) scale(.92)}}
+.hab-capa{position:relative;flex:none;text-align:center;padding:18px 20px 22px;border-radius:32px 32px 0 0;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--accent) 38%,var(--surface)),color-mix(in srgb,var(--accent) 14%,var(--surface)))}
+/* barra ondulada */
+.hab-capa:after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:10px;background:radial-gradient(circle at 50% 100%,var(--surface) 9px,transparent 10px) 50% 100%/22px 10px repeat-x}
+.ini .hab-capa>i.sim{position:absolute;color:var(--accent);opacity:.55}
+.ini .hab-capa>i.d1{width:18px;height:18px;left:42px;top:34px}.ini .hab-capa>i.d2{width:10px;height:10px;left:82px;top:76px}
+.ini .hab-capa>i.d3{width:13px;height:13px;right:80px;top:30px}.ini .hab-capa>i.d4{width:20px;height:20px;right:36px;top:74px}
+.hab-rosto{width:74px;height:74px;margin:0 auto 6px;padding:7px;border-radius:50%;background:var(--surface);box-shadow:0 0 0 5px color-mix(in srgb,var(--surface) 45%,transparent)}
+.hab-rosto svg{width:100%;height:100%}
+#root .ini .hab-capa h2{margin:0;font:600 1.4rem Fraunces,Georgia,serif}
+.hab-capa p{margin:2px 0 0;font:italic .92rem Fraunces,Georgia,serif;color:var(--muted)}
+.hab-conta{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+.ini .hab-conta i.sim{width:16px;height:16px;color:color-mix(in srgb,var(--fg) 20%,transparent)}.ini .hab-conta i.sim.on{color:var(--accent-strong)}
+#root .ini .hab-x{position:absolute;right:12px;top:12px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:var(--surface);color:var(--fg);font-size:1.2rem;line-height:1;cursor:pointer}
+.hab-corpo{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 4px}
+.hab-dica{margin:4px 0 12px;text-align:center;font-size:.82rem;color:var(--muted)}
+.hab-sug{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+#root .ini .hab-sug button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:20px;border:2px dashed color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 7%,var(--surface));color:var(--fg);font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+.ini .hab-sug i.sim{width:18px;height:18px;color:var(--accent)}
+.hab-l{list-style:none;margin:0;padding:0}
+.hab-l li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px;margin-bottom:10px;border-radius:22px;background:var(--surface2)}
+.hab-l li.ok{background:color-mix(in srgb,var(--accent) 15%,var(--surface))}
+#root .ini .hab-hoje{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;border:2px dashed color-mix(in srgb,var(--accent) 60%,transparent);background:var(--surface);color:color-mix(in srgb,var(--accent) 35%,var(--surface));cursor:pointer}
+#root .ini .hab-hoje[aria-pressed=true]{border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+.ini .hab-hoje i.sim{width:24px;height:24px}
+.ini .hab-hoje[aria-pressed=true] i{animation:hab-pop .45s cubic-bezier(.2,1.8,.4,1)}
+@keyframes hab-pop{from{transform:scale(.3) rotate(-60deg)}}
+.hab-nome{min-width:0}.hab-nome b{display:block;font-size:.95rem;line-height:1.25;overflow-wrap:anywhere}.hab-nome small{display:block;font-size:.74rem;color:var(--muted)}
+.hab-a{display:flex;gap:8px;align-self:start}
+#root .ini .hab-a button{padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:.7rem;cursor:pointer}
+#root .ini .hab-a button:hover{color:var(--fg);text-decoration:underline}
+.hab-sem{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#root .ini .hab-sem button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;border:1.5px solid transparent;border-radius:99px;background:var(--surface);color:color-mix(in srgb,var(--fg) 15%,transparent);cursor:pointer}
+#root .ini .hab-sem button[aria-pressed=true]{background:var(--surface);color:var(--accent-strong)}
+#root .ini .hab-sem button.hoje{border-color:var(--accent)}
+#root .ini .hab-sem button:disabled{opacity:.4;cursor:default}
+.ini .hab-sem i.sim{width:15px;height:15px}.hab-sem small{font-size:.64rem;color:var(--muted)}
+#root .ini .hab-novo{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;flex:none;margin:8px 14px 16px;padding:5px;border-radius:99px;background:var(--surface2);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+#root .ini .hab-novo input{flex:1;min-width:0;width:auto;border:0;background:transparent;box-shadow:none;padding:0 12px;color:var(--fg);font:inherit}
+#root .ini .hab-novo .hab-ok{flex:none;min-height:36px;padding:0 16px;border:0;border-radius:99px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:.84rem;font-weight:700;cursor:pointer}
+#root .ini .hab-novo .hab-nao{border:0;background:none;color:var(--muted);font:inherit;font-size:.76rem;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.ini .hab-jan,.ini .hab-hoje i{animation:none!important}}
+
+/* flor grande: só preenche com a semana completa */
+#root .ini .hab-l li .hab-hoje[aria-pressed=true]{border:2px solid var(--accent);background:var(--surface);color:var(--accent-strong)}
+#root .ini .hab-l li.cheia .hab-hoje[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+/* links do rodapé dos cartões em pílula, como o botão Hábitos */
+#root .ini .card a.ini-all,#root .ini .card button.ini-all,#root .ini .hab-pe .ini-all{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;width:auto;min-height:32px;margin:.6rem 0 5px;padding:0 13px;border-radius:99px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 16%,var(--surface));color:var(--fg);font-size:.8rem;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+#root .ini .hab-pe .ini-all{margin:0 0 5px;align-self:center}
+#root .ini .card>.hab-pe{flex-wrap:wrap}
+/* alinhamento dos cartões do início */
+#root .ini .ini-grid .card{display:flex;flex-direction:column}
+#root .ini .ini-grid .card .chead{align-items:flex-start;align-content:flex-start;margin-top:0}
+#root .ini .ini-grid .card .chead h2{display:flex;align-items:center;min-height:32px;margin:0}
+#root .ini .ini-grid .card .chead>:not(h2){line-height:32px}
+#root .ini .ini-grid .card>:has(+.ini-all){margin-bottom:.7rem}
+#root .ini .ini-grid .card>.ini-all{margin:auto 0 0}
+#root .ini .ini-grid .card>.hab-pe{margin-top:auto;padding-top:.7rem;align-items:center}
+#root .ini .ini-grid .hab-pe .ini-all,#root .ini .ini-grid .hab-pe .hab-abre{min-height:34px;height:34px;margin:0;box-shadow:none;font-size:.8rem;font-weight:700}
+#root .ini .ini-cal .cal-d{position:relative}
+#root .ini .ini-cal .cal-d i{position:absolute;left:0;right:0;bottom:2px;justify-content:center}
+#root .ini .ini-cal .cal-d.hoje i:not(:empty){left:50%;right:auto;transform:translateX(-50%)}
+#root .ini .hab-pe .pe-ic{width:15px;height:15px;fill:none;stroke:var(--accent-strong);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+/* janela de tarefas: mesma abertura e moldura dos hábitos */
+#root .ini .tar-pop .tar-box{display:block;border-radius:32px;background:var(--surface);box-shadow:0 11px 0 -6px color-mix(in srgb,var(--accent) 55%,var(--surface)),0 22px 0 -13px color-mix(in srgb,var(--accent) 32%,var(--surface)),0 30px 70px -20px rgba(0,0,0,.55)}
+#root .ini .tar-pop .ini-td{border:0;background:transparent;box-shadow:none}
+#root .ini .tar-pop.abre .tar-box{animation:hab-abrir .45s cubic-bezier(.2,1.4,.4,1)}
+#root .ini .tar-pop .hab-conta{justify-content:flex-start;margin:0 0 .8rem}
+#root .ini .tar-pop .td-i input:checked{animation:hab-pop .45s cubic-bezier(.2,1.8,.4,1)}
+@media(prefers-reduced-motion:reduce){#root .ini .tar-pop .tar-box,#root .ini .tar-pop .td-i input{animation:none!important}}
+/* janela de tarefas: X fixo e barra de progresso */
+#root .ini .tar-pop .tar-wrap{position:relative;width:min(440px,100%)}
+#root .ini .tar-pop .tar-wrap .tar-box{width:100%}
+#root .ini .tar-pop .tar-wrap>.hab-x{position:absolute;right:14px;top:14px;z-index:20;display:block;opacity:1;visibility:visible}
+#root .ini .tar-pop.abre .tar-wrap{animation:hab-abrir .45s cubic-bezier(.2,1.4,.4,1)}
+#root .ini .tar-pop.abre .tar-box{animation:none}
+#root .ini .tar-pop .tar-barra{height:6px;margin:0 0 .8rem;border-radius:99px;background:var(--surface2);overflow:hidden}
+#root .ini .tar-pop .tar-barra i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+@media(prefers-reduced-motion:reduce){#root .ini .tar-pop .tar-wrap{animation:none!important}}
+/* janela de tarefas maior */
+#root .ini .tar-pop .tar-wrap{width:min(560px,100%)}
+#root .ini .tar-pop .tar-box{min-height:min(480px,calc(100dvh - 3rem))}
+#root .ini .tar-pop .tar-box .chead{padding-right:52px!important}
+/* hábitos sem o ícone grande: semana completa destaca a fileira */
+#root .ini .hab-l li{grid-template-columns:minmax(0,1fr) auto;padding:14px}
+#root .ini .hab-l li.cheia .hab-sem button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);opacity:1}
+#root .ini .hab-l li.cheia .hab-sem button[aria-pressed=true] small{color:var(--accent-ink)}
+/* 2 ou mais hábitos: duas colunas */
+@media(min-width:600px){
+#root .ini .hab-jan:has(.hab-l li:nth-child(2)){width:min(700px,100%)}
+#root .ini .hab-l:has(li:nth-child(2)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;align-content:start}
+}
+/* contador de pendentes junto do título */
+#root .ini .tar-pop .tar-box .chead{justify-content:flex-start;align-items:center;gap:.6rem}
+#root .ini .tar-pop .tar-box .chead .note{margin:0;padding:3px 10px;border-radius:99px;background:var(--surface2);font-size:.76rem;font-weight:700}
+/* X dos hábitos igual ao das tarefas: sem círculo, fixo no canto */
+#root .ini .hab-pop .hab-jan .hab-x,#root .ini .tar-pop .tar-wrap>.hab-x{right:14px;top:14px;width:30px;height:30px;border:0;background:transparent;box-shadow:none}
+/* cores da janela de tarefas iguais às dos hábitos */
+#root .ini .tar-pop .tar-box{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 34%,var(--surface)),var(--surface) 190px)}
+#root .ini .tar-pop .tar-box .ini-td{--c:var(--accent);background:transparent;border:0}
+#root .ini .tar-pop .tar-box .td-q input{border-radius:99px;background:var(--surface2);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+#root .ini .tar-pop .tar-box .td-q .btn{border-radius:99px;border:0;background:var(--accent);color:var(--accent-ink);box-shadow:none}
+#root .ini .tar-pop .tar-box .tabs .tab.sm{border-radius:99px;background:var(--surface2)}
+#root .ini .tar-pop .tar-box .tabs .tab.sm.on{border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--fg)}
+#root .ini .tar-pop .tar-box .td-i{margin:0 0 8px;padding:12px 14px;border:0;border-radius:22px;background:var(--surface2)}
+#root .ini .tar-pop .tar-box .td-i.done{background:color-mix(in srgb,var(--accent) 15%,var(--surface))}
+#root .ini .tar-pop .tar-box .td-i input[type=checkbox]{accent-color:var(--accent)}
+/* efeito de vidro nas janelas de hábitos e tarefas */
+#root .ini .hab-pop{background:rgba(20,16,35,.28)}
+#root .ini .hab-pop .hab-jan{background:color-mix(in srgb,var(--surface) 72%,transparent)}
+#root .ini .tar-pop .tar-box{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 26%,transparent),transparent 190px),color-mix(in srgb,var(--surface) 72%,transparent)}
+#root .ini .hab-pop .hab-capa{background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--accent) 36%,transparent),color-mix(in srgb,var(--accent) 14%,transparent));-webkit-mask:radial-gradient(circle at 50% 100%,transparent 9px,#000 10px) 50% 100%/22px 100% repeat-x;mask:radial-gradient(circle at 50% 100%,transparent 9px,#000 10px) 50% 100%/22px 100% repeat-x}
+#root .ini .hab-pop .hab-capa:after{display:none}
+#root .ini .hab-pop .hab-l li,#root .ini .tar-pop .tar-box .td-i{background:color-mix(in srgb,var(--surface2) 60%,transparent)}
+#root .ini .hab-pop .hab-l li.ok,#root .ini .tar-pop .tar-box .td-i.done{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+/* estrelinhas nas tarefas e botão Adicionar mais suave */
+#root .ini .tar-pop .tar-wrap>i.sim{position:absolute;z-index:5;pointer-events:none;color:var(--accent);opacity:.55}
+#root .ini .tar-pop .tar-wrap>i.e1{width:18px;height:18px;left:56%;top:18px}
+#root .ini .tar-pop .tar-wrap>i.e2{width:10px;height:10px;left:66%;top:44px}
+#root .ini .tar-pop .tar-wrap>i.e3{width:13px;height:13px;right:88px;top:20px}
+#root .ini .tar-pop .tar-wrap>i.e4{width:15px;height:15px;right:34px;top:150px}
+#root .ini .hab-pop .hab-novo .hab-ok,#root .ini .tar-pop .tar-box .td-q .btn,#root .ini .ini-grid .ini-td .td-q .btn{background:color-mix(in srgb,var(--accent) 26%,transparent);color:var(--fg);border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);box-shadow:none}
+/* botões principais de todas as abas no mesmo estilo suave */
+:is(#root,body) .btn:not(.sec):not(.bad){background:color-mix(in srgb,var(--accent) 26%,transparent)!important;color:var(--fg)!important;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent)!important;border-radius:99px;box-shadow:none}
+:is(#root,body) .btn:not(.sec):not(.bad):not(:disabled):hover{background:color-mix(in srgb,var(--accent) 40%,transparent)!important}
+:is(#root,body) .btn:disabled{opacity:.5}
+:is(#root,body) .btn.sec,:is(#root,body) .btn.bad{border-radius:99px}
+/* confirmação dentro da janela de tarefas */
+#root .ini .tar-pop .tar-conf{position:absolute;z-index:30;left:14px;right:14px;bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;padding:12px 14px;border-radius:20px;background:var(--surface);color:var(--fg);border:1px solid var(--accent);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#root .ini .tar-pop .tar-conf span{flex:1 1 180px}
+/* modo claro: janelas menos transparentes e textos mais legíveis */
+:root:not([data-dark]) #root .ini .hab-pop .hab-jan{background:color-mix(in srgb,var(--surface) 95%,transparent)}
+:root:not([data-dark]) #root .ini .tar-pop .tar-box{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 18%,transparent),transparent 190px),color-mix(in srgb,var(--surface) 95%,transparent)}
+:root:not([data-dark]) #root .ini .hab-pop .hab-l li{background:var(--surface2)}
+:root:not([data-dark]) #root .ini .hab-pop .hab-l li.ok{background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+:root:not([data-dark]) #root .ini .hab-pop .hab-sem button:disabled{opacity:.75}
+:root:not([data-dark]) #root .ini .hab-pop .hab-sem button i.sim{color:color-mix(in srgb,var(--fg) 32%,transparent)}
+:root:not([data-dark]) #root .ini .hab-pop .hab-sem button[aria-pressed=true] i.sim{color:var(--accent-strong)}
+:root:not([data-dark]) #root .ini .hab-pop .hab-l li.cheia .hab-sem button[aria-pressed=true] i.sim{color:var(--accent-ink)}
+:root:not([data-dark]) #root .ini .hab-pop :is(.hab-nome small,.hab-sem small,.hab-a button,.hab-capa p){color:color-mix(in srgb,var(--fg) 72%,transparent)}
+/* uma só confirmação de apagar no site inteiro */
+:is(#root,body) .banner.warn[role=alertdialog]{position:fixed;z-index:400;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 2rem));display:flex;flex-direction:column;align-items:center;gap:14px;margin:0;padding:22px 20px;text-align:center;border-radius:28px;background:var(--surface);color:var(--fg);border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);box-shadow:0 0 0 100vmax rgba(20,16,35,.45),0 20px 50px rgba(0,0,0,.35)}
+/* abas em pílula em todas as telas */
+:is(#root,body) .tabs{border:0;box-shadow:none;background:transparent;gap:6px}
+:is(#root,body) .tabs .tab{border-radius:99px;border:1.5px solid transparent;box-shadow:none}
+:is(#root,body) .tabs .tab.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--fg)}
+/* links de ação sem sublinhado, como em Tarefas */
+:is(#root,body) .linkbtn{text-decoration:none!important}
+:is(#root,body) .linkbtn:hover,:is(#root,body) .linkbtn:focus-visible{text-decoration:underline!important}
+/* livros: todos os campos na mesma linha de base */
+:is(#root,body) .olin .opr{position:relative}
+:is(#root,body) .olin .opr>i{position:absolute;left:0;right:0;bottom:-10px}
+:is(#root,body) .olin{row-gap:18px}
+:is(#root,body) .obras>.oplan{width:100%;max-width:none;box-sizing:border-box;justify-self:stretch;align-self:stretch;margin-right:0}
+/* ações em botão-pílula, confirmação central e livros alinhados */
+:is(#root,body) .linkbtn:not(.rd-x .linkbtn,.ini .linkbtn){text-decoration:none!important;border:1.5px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:99px;padding:5px 14px;font-weight:600;line-height:1.2;transition:background .15s,border-color .15s,color .15s}
+:is(#root,body) .linkbtn:not(.rd-x .linkbtn,.ini .linkbtn):is(:hover,:focus-visible){text-decoration:none!important;color:var(--fg);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+:is(#root,body) .linkbtn:is([data-act$="-del"],[data-act="tm-discard"]):not(.rd-x .linkbtn,.ini .linkbtn):is(:hover,:focus-visible){color:var(--fg);border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,transparent)}
+:is(#root,body) .linkbtn[data-act="tm-discard"]{padding:11px 20px;font-size:.9rem}
+:is(#root,body) .banner[role=alertdialog]{position:fixed;inset:0;margin:auto;width:min(420px,calc(100vw - 32px));height:fit-content;z-index:1000;display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;padding:26px 24px;background:var(--surface);color:var(--fg);border:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:var(--r);box-shadow:0 18px 50px rgba(8,14,40,.35),0 0 0 100vmax rgba(8,14,40,.5)}
+:is(#root,body) .banner[role=alertdialog]>span:first-child{font:600 1.15rem/1.4 Fraunces,Georgia,serif}
+:is(#root,body) .banner[role=alertdialog] .rowflex{justify-content:center;gap:10px}
+:is(#root,body) .banner[role=alertdialog] .btn{min-width:120px;border-radius:99px}
+:is(#root,body) .oplan>.note{flex:1 0 100%;margin:0}
+:is(#root,body) .olin>.nm{width:34px;height:34px;align-self:center;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+:is(#root,body) .olin>.nm:hover{border-color:var(--bad)}
+:is(#root,body) .olin .opl{height:var(--fh);box-sizing:border-box;border:1px solid var(--line);border-radius:var(--r-sm);padding:0 10px 0 3px;align-items:center}
+:is(#root,body) .olin .opl input{height:calc(var(--fh) - 10px)}
+:is(#root,body) .olin .opr>i{left:12px;right:12px;bottom:-2px;height:4px}
+/* amiguinho do cronômetro, no traço das conquistas */
+:is(#root,body) .tmcard{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4)}
+:is(#root,body) .tmcard>.tmside{flex:1 1 320px;min-width:0}
+:is(#root,body) .tmcard>.tmside.on{padding:20px 22px;border-radius:var(--r);border:1.5px solid color-mix(in srgb,var(--accent) 30%,transparent);background:color-mix(in srgb,var(--accent) 9%,transparent);display:flex;flex-direction:column;gap:14px}
+:is(#root,body) .tmside.on .tmwho{font:600 1.5rem Fraunces,Georgia,serif}
+.tmfoco{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted)}
+.tmfoco i{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--accent) var(--p),color-mix(in srgb,var(--accent) 20%,transparent) var(--p))}
+.amigo{flex:0 1 250px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.amigo>svg{width:140px;height:140px;animation:boia 5s ease-in-out infinite}.amigo b{font:600 1.05rem Fraunces,Georgia,serif}
+.tmcfg{display:flex;gap:12px;font-size:.82rem;color:var(--muted)}.tmcfg label{display:flex;align-items:center;gap:5px}
+:is(#root,body) .tmcfg input.mini{width:3.6rem;text-align:center;padding:0 4px}
+.amigo .p-manha,.amigo .p-tarde,.tm-aviso .p-manha,.tm-aviso .p-tarde{display:none}
+:root[data-periodo="manha"] :is(.amigo,.tm-aviso) .p-manha,:root[data-periodo="tarde"] :is(.amigo,.tm-aviso) .p-tarde{display:inline}
+:root[data-periodo="manha"] :is(.amigo,.tm-aviso) .p-noite,:root[data-periodo="tarde"] :is(.amigo,.tm-aviso) .p-noite{display:none}
+:is(.amigo,.tm-aviso) .rosto{fill:none;stroke:#5a3b3b;stroke-width:2.6;stroke-linecap:round}
+:is(.amigo,.tm-aviso) .livro{fill:#fff;stroke:#5a3b3b;stroke-width:1.6;stroke-linejoin:round}
+@keyframes boia{50%{transform:translateY(-6px)}}@media (prefers-reduced-motion:reduce){.amigo>svg{animation:none}}
+/* mais respiro nos tempos e brilho nos mascotes */
+.amigo{flex-basis:290px;gap:12px}
+.tmcfg{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.tmcfg label{flex-direction:column;gap:4px;padding:10px 8px;border-radius:var(--r);border:1.5px solid color-mix(in srgb,var(--accent) 28%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent);font-weight:600}
+:is(#root,body) .tmcfg input.mini{width:100%;max-width:5.5rem;font-size:1.3rem}
+.amigo>svg{width:170px;height:170px}
+:is(.amigo,.tm-aviso) .halo{fill:color-mix(in srgb,var(--accent) 14%,transparent)}
+:is(.amigo,.tm-aviso) .brilho{fill:#f5c451;animation:pisca 2s ease-in-out infinite}
+.amigo .gira{transform-origin:32px 32px;animation:gira 40s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}@keyframes pisca{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.amigo .gira,.amigo .brilho{animation:none}}
+:is(.amigo,.tm-aviso) .nuv{fill:#c9bff0}
+</style>
+<script>document.addEventListener('click',e=>{if(!e.target.closest('.tar-box,.hab-corpo,[role=alertdialog]')||e.target.closest('[data-act=td-edit]'))return;const g=q=>(document.querySelector(q)||{}).scrollTop||0,a=g('.tar-box'),h=g('.hab-corpo');setTimeout(()=>[['.tar-box',a],['.hab-corpo',h]].forEach(([q,t])=>{const n=document.querySelector(q);if(n)n.scrollTop=t;}));},true);</script>
 </body></html>
