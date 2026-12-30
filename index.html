@@ -3701,6 +3701,9 @@ html:not(.foco) #root .tmbox .amigo .tmcfg input.mini{width:2.8rem;height:28px;m
 :is(#root,body) .tmbox .tmacts>.btn{width:100%;min-width:0;padding-left:4px;padding-right:4px;justify-content:center;white-space:nowrap;gap:5px;font-size:clamp(.82rem,3.6vw,1rem)}
 @media(max-width:480px){:is(#root,body) .tmbox .tmacts>.btn>svg{display:none}}
 :is(#root,body) .tmbox .btn.tm-desc:is(:hover,:active,:focus-visible){background:color-mix(in srgb,#e5484d 18%,var(--surface));border-color:color-mix(in srgb,#e5484d 55%,transparent);color:var(--fg)}
+/* tablet: Tarefas e Hábitos na mesma linha, como no PC */
+@media (pointer:coarse){#root .ini .ini-grid .card>.hab-pe{flex-wrap:nowrap;gap:6px}
+#root .ini .ini-grid .hab-pe .hab-abre{flex:0 1 auto;min-width:0;white-space:nowrap;gap:4px;padding:0 9px;font-size:clamp(.66rem,4.6cqi,.8rem)}}
 </style>
 <script>document.addEventListener('click',e=>{if(!e.target.closest('.tar-box,.hab-corpo,[role=alertdialog]')||e.target.closest('[data-act=td-edit]'))return;const g=q=>(document.querySelector(q)||{}).scrollTop||0,a=g('.tar-box'),h=g('.hab-corpo');setTimeout(()=>[['.tar-box',a],['.hab-corpo',h]].forEach(([q,t])=>{const n=document.querySelector(q);if(n)n.scrollTop=t;}));},true);</script>
 </body></html>
