@@ -2376,12 +2376,18 @@ function tmBicho(est){const olhos=est==='pause'?'M21 30q4 4 8 0M35 30q4 4 8 0M29
 let tmTrava=null;
 async function tmAcesa(){try{if(document.documentElement.classList.contains('foco')&&document.visibilityState==='visible')tmTrava=await navigator.wakeLock.request('screen');}catch(x){}}
 let tmRolagem=0;
+// app inteiro em tela cheia no tablet: o navegador só deixa entrar a partir de um toque
+const tmToque=matchMedia('(pointer:coarse)').matches&&!/iPad|iPhone|iPod/.test(navigator.userAgent)&&!(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+function tmCheia(){const r=document.documentElement;if(document.fullscreenElement||!r.requestFullscreen)return;try{r.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(x){}}
+// não entra ao tocar em campos, anexos ou links que abrem fora (atrapalharia o teclado e o seletor de arquivos)
+addEventListener('click',e=>{if(tmToque&&!e.target.closest('input,textarea,select,label,[contenteditable],a[target=_blank],a[download],[data-tmfoco]'))tmCheia();});
 function tmFoco(on){const r=document.documentElement;if(r.classList.contains('foco')===on)return;r.classList.toggle('foco',on);if(on)tmRolagem=scrollY;
-  try{if(on){tmAcesa();r.requestFullscreen&&r.requestFullscreen().catch(()=>{});}else{tmTrava&&tmTrava.release();tmTrava=null;document.fullscreenElement&&document.exitFullscreen();}}catch(x){}}
+  try{if(on){tmAcesa();tmCheia();}else{tmTrava&&tmTrava.release();tmTrava=null;!tmToque&&document.fullscreenElement&&document.exitFullscreen();}}catch(x){}
+  if(!on)setTimeout(()=>{if(!r.classList.contains('foco'))scrollTo(0,tmRolagem);dispatchEvent(new Event('resize'));},250);}
 document.addEventListener('click',e=>{if(e.target.closest('[data-tmfoco]'))tmFoco(!document.documentElement.classList.contains('foco'));});
 // saiu da tela cheia pelo aparelho: sai do foco junto e redesenha no lugar certo
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)tmFoco(false);
-  setTimeout(()=>{if(!document.documentElement.classList.contains('foco'))scrollTo(0,tmRolagem);dispatchEvent(new Event('resize'));},250);});
+  setTimeout(()=>dispatchEvent(new Event('resize')),250);});
 document.addEventListener('visibilitychange',tmAcesa);addEventListener('hashchange',()=>tmFoco(false));
 function tmAjustes(){const c=tmCfg(),campo=(k,t)=>`<label>${t}<input class="mini" type="number" min="1" max="180" data-tmcfg="${k}" value="${c[k]}"></label>`;
   return `<div class="tmaj"><div class="tmcfg">${campo('f','Foco (min)')}${campo('d','Pausa (min)')}</div>
@@ -3598,7 +3604,7 @@ html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.amigo .tmcfg{flex-direction:
 /* cronômetro equilibrado no PC */
 @media (min-width:1101px) and (pointer:fine){html:not(.foco) #root .tmbox .tmcard:has(>.tmside){grid-template-columns:auto minmax(0,520px) 260px;justify-content:space-evenly;column-gap:20px}}
 /* tela cheia sem faixa preta quando a barra do sistema aparece */
-html.foco,html.foco body,html:fullscreen,html::backdrop{background:var(--surface)}
+html.foco,html.foco body,html::backdrop{background:var(--surface)}
 html.foco #root main .tmbox{box-shadow:0 0 0 100vmax var(--surface)}
 /* amiguinho do cronômetro, no traço das conquistas */
 :is(#root,body) .tmcard{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4)}
