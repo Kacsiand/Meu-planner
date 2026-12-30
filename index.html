@@ -3523,7 +3523,7 @@ html:root:root #root .ini .ini-hero p.ini-sub{margin:4px 0 0!important}
 @container (max-width:559px){:is(#root,body) .olivros .estante .olin .opr{flex-direction:column;align-items:stretch;gap:6px}:is(#root,body) .olivros .estante .olin .opr .opl{flex-wrap:wrap}:is(#root,body) .olivros .estante .olin .opr .opl>i{order:3;flex:1 0 100%}:is(#root,body) .olivros .estante .olin .opl b{margin-left:auto}}
 /* tablet: foco em um cartão só, sem rolagem */
 @media (min-width:600px) and (max-width:1100px),(min-width:600px) and (max-width:1400px) and (pointer:coarse){
-html.foco #root main .tmbox{height:100dvh;padding:12px 16px}
+html.foco #root main .tmbox{padding:12px 16px}
 html.foco .tmbox .chead{margin:0;min-height:0}
 html.foco #root .tmbox .tmcard{display:grid;flex:0 0 auto!important;min-height:0;margin:auto!important;box-sizing:border-box;justify-content:center;align-content:center;align-items:center;justify-items:center;height:auto!important;gap:14px 32px;padding:24px 28px;border-radius:40px;border:1.5px solid color-mix(in srgb,var(--accent) 35%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 16%,var(--surface)),color-mix(in srgb,var(--surface) 92%,transparent) 60%);box-shadow:0 18px 50px color-mix(in srgb,var(--accent) 30%,transparent)}
 html.foco #root .tmbox .tmcard>.amigo{grid-area:amigo;order:0;height:auto;min-height:0;flex-direction:row;justify-content:center;align-items:center;gap:14px;width:100%;max-width:none;margin:0}
@@ -3590,6 +3590,12 @@ html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.amigo .tmcfg{flex-direction:
 }
 @media (min-width:600px) and (max-width:1100px),(min-width:600px) and (max-width:1400px) and (pointer:coarse),(min-width:1101px) and (pointer:fine){html:not(.foco) #root .tmbox .tmcard:has(>.tmside:not(.on))>.tmside button.btn{display:flex;justify-content:center;justify-self:center;align-self:center;margin-inline:auto;min-width:220px}html:not(.foco) #root .tmbox .tmcard:has(>.tmside:not(.on))>.tmside>.note{text-align:center}}
 @media (min-width:1101px) and (pointer:fine){html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmside{width:min(520px,100%);justify-self:center;align-items:stretch;text-align:center}html:not(.foco) #root .tmbox .tmcard>.tmside.on .tmwho{justify-content:center;align-self:center}}
+@media (min-width:1101px) and (pointer:fine){html:not(.foco) #root .tmbox .tmcard:has(>.tmside){grid-template-columns:auto minmax(0,520px) 236px;justify-content:space-evenly}}
+/* cronômetro equilibrado no PC */
+@media (min-width:1101px) and (pointer:fine){html:not(.foco) #root .tmbox .tmcard:has(>.tmside){grid-template-columns:auto minmax(0,520px) 260px;justify-content:space-evenly;column-gap:20px}}
+/* tela cheia sem faixa preta quando a barra do sistema aparece */
+html.foco,html.foco body,html:fullscreen,html::backdrop{background:var(--surface)}
+html.foco #root main .tmbox{box-shadow:0 0 0 100vmax var(--surface)}
 /* amiguinho do cronômetro, no traço das conquistas */
 :is(#root,body) .tmcard{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4)}
 :is(#root,body) .tmcard>.tmside{flex:1 1 320px;min-width:0}
