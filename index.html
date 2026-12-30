@@ -3562,6 +3562,33 @@ html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmside .tmacts{display:flex;
 html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmside .tmacts button{flex:1 1 130px;min-height:52px}
 html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.amigo{order:3;width:100%}
 }
+/* tablet: acabamento do cronômetro */
+@media (min-width:600px) and (max-width:1100px),(min-width:600px) and (max-width:1400px) and (pointer:coarse){
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside){margin-top:12px;padding:26px 24px;border-radius:32px;border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);background:linear-gradient(170deg,color-mix(in srgb,var(--accent) 11%,var(--surface)),var(--surface) 62%);gap:22px}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmdig{filter:drop-shadow(0 10px 22px color-mix(in srgb,var(--accent) 35%,transparent))}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmside{gap:12px}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmside .tmwho{font-weight:500;font-size:1.3rem}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmside .tmfoco i{height:6px;border-radius:9px}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmside .tmacts button{min-height:48px;border-radius:99px;box-shadow:none}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmside .tmacts button.tm-desc{flex:1 0 100%;min-height:32px;border:0;background:none;color:var(--muted);font-weight:500;font-size:.85rem}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmside>.note{margin:0;font-size:.78rem;opacity:.8}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmside [type=submit],html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmside button.btn:not(.sec):not([data-act]){align-self:center;min-width:220px;min-height:50px;border-radius:99px}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.amigo{border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);background:color-mix(in srgb,var(--surface) 75%,transparent);border-radius:28px;padding:12px 16px}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.amigo :is(b,.tmcfg,.tmmodo,input.mini){border-color:transparent!important;background:color-mix(in srgb,var(--accent) 10%,transparent)!important}
+}
+@media (min-width:600px) and (max-width:1100px) and (orientation:portrait),(min-width:600px) and (max-width:1400px) and (pointer:coarse) and (orientation:portrait){
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmdig{zoom:1.05;margin:0}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmside{width:min(480px,100%)}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.amigo{width:min(640px,100%);box-sizing:border-box}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.amigo>svg{width:72px;height:72px}
+}
+@media (min-width:600px) and (max-width:1100px) and (orientation:landscape),(min-width:600px) and (max-width:1400px) and (pointer:coarse) and (orientation:landscape){
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.tmdig{zoom:1}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.amigo{box-sizing:border-box;align-self:stretch;justify-content:center;gap:10px}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.amigo>svg{width:120px;height:120px}
+html:not(.foco) #root .tmbox .tmcard:has(>.tmside)>.amigo .tmcfg{flex-direction:column;align-items:center;gap:6px;padding:8px 12px;border-radius:20px;width:auto}
+}
+@media (min-width:600px) and (max-width:1100px),(min-width:600px) and (max-width:1400px) and (pointer:coarse){html:not(.foco) #root .tmbox .tmcard:has(>.tmside:not(.on))>.tmside button.btn{display:flex;justify-content:center;justify-self:center;align-self:center;margin-inline:auto;min-width:220px}html:not(.foco) #root .tmbox .tmcard:has(>.tmside:not(.on))>.tmside>.note{text-align:center}}
 /* amiguinho do cronômetro, no traço das conquistas */
 :is(#root,body) .tmcard{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4)}
 :is(#root,body) .tmcard>.tmside{flex:1 1 320px;min-width:0}
