@@ -1438,15 +1438,15 @@ function vRevisao(){
   if(!rows.length)return h+'<div class="empty">Nada por aqui. Marque aulas ou registre questões e as revisões aparecem.</div>';
   h+=`<div class="card tw"><table class="rev"><thead><tr><th>Data</th><th>Tipo</th><th>O que revisar</th><th>Ação</th></tr></thead><tbody>`;
   rows.slice(0,150).forEach(r=>{
-    let tipo,act;
-    if(r.tipo==='conteudo'){tipo=`Conteúdo <span class="note">${r.k+1} de ${r.total} · ${r.dd}d</span>`;
+    let tipo,act,med=[100,'!','erro'];
+    if(r.tipo==='conteudo'){med=[Math.round(r.k/r.total*100),(r.k+1)+'/'+r.total,'revisão'];tipo=`Conteúdo <span class="note">${r.k+1} de ${r.total} · ${r.dd}d</span>`;
       act=`<span class="note">Revisei:</span> ${[['f','fácil'],['n','normal'],['d','difícil']].map(x=>`<button class="btn sm ${x[0]==='d'?'sec':''}" data-act="rev-c" data-id="${r.id}" data-k="${r.k}" data-due="${r.due}" data-dif="${x[0]}">${x[1]}</button>`).join(' ')}`;}
-    else if(r.tipo==='questoes'){tipo=`Questões <span class="note">anterior: ${r.q.ac}/${r.q.n} (${Math.round(rend(r.q))}%)</span>`;
+    else if(r.tipo==='questoes'){med=[Math.round(rend(r.q)),Math.round(rend(r.q))+'%','antes'];tipo=`Questões <span class="note">última vez: ${r.q.ac} de ${r.q.n} acertos</span>`;
       act=`<form class="f inl" data-form="rev-q" data-id="${r.q.id}"><div class="fld"><input name="n" type="number" min="1" placeholder="feitas" aria-label="Questões feitas" required></div><div class="fld"><input name="ac" type="number" min="0" placeholder="acertos" aria-label="Acertos" required></div><button class="btn sm">Registrar</button></form>`;}
     else{tipo='Erro'+(r.e.fazer?` <span class="note">${esc(fazerTxt(r.e.fazer))}</span>`:'');
       act=`<button class="btn sm" data-act="erro-ok" data-id="${r.e.id}">Acertei</button> <button class="btn sec sm" data-act="erro-again" data-id="${r.e.id}">Errei de novo</button>`;}
     act=`<div class="acts"><div class="acts-main">${act}</div>${moveUI(r)}</div>`;
-    h+=`<tr><td class="c-due">${duePill(r.due)}</td><td class="c-tipo">${tipo}</td><td class="c-what">${esc(revTitle(r))}</td><td class="c-act">${act}</td></tr>`;});
+    h+=`<tr><td class="c-due"><span class="rv-med" style="--p:${med[0]}"><b>${med[1]}</b><small>${med[2]}</small></span>${duePill(r.due)}</td><td class="c-tipo">${tipo}</td><td class="c-what">${esc(revTitle(r))}</td><td class="c-act">${act}</td></tr>`;});
   h+='</tbody></table></div>';
   if(rows.length>150)h+=`<p class="note">Mostrando 150 de ${rows.length}.</p>`;
   return h;
@@ -3623,6 +3623,44 @@ html body .tw>table.rev td:nth-child(4),html body .tw>table.rev td:nth-child(4)>
 html body .tw>table.rev td:nth-child(4) input{width:76px}
 html body .tw>table.rev td:nth-child(4) :is(.btn,.linkbtn){white-space:nowrap;padding-left:12px;padding-right:12px}
 html body .tw>table.rev td:nth-child(4) .cv>.note{display:none}
+}
+</style>
+<style>
+/* cartão de revisão */
+html body #root .tw>table.rev>tbody>tr{--tom:var(--accent);grid-template-columns:76px minmax(0,1fr);grid-template-areas:"data oque" "data tipo" "acao acao";column-gap:18px;row-gap:6px;padding:18px 20px;margin-bottom:14px;border:1px solid color-mix(in srgb,var(--tom) 28%,var(--line));border-radius:22px;background:radial-gradient(120% 160% at 0 0,color-mix(in srgb,var(--tom) 16%,transparent),transparent 55%),var(--surface);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--fg) 7%,transparent),0 10px 24px -18px #000a}
+html body #root .tw>table.rev>tbody>tr:has(form[data-form="rev-q"]){--tom:var(--good);--tom:oklch(from var(--accent) l c calc(h + 100))}
+html body #root table.rev td.c-due{align-self:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+html body #root table.rev td.c-due>.cv{display:contents}
+html body #root table.rev .rv-med{width:68px;height:68px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;background:radial-gradient(closest-side,var(--surface) 83%,transparent 85% 99%,var(--surface)),conic-gradient(var(--tom) calc(var(--p)*1%),color-mix(in srgb,var(--fg) 12%,transparent) 0)}
+html body #root table.rev .rv-med b{font-family:var(--font-display);font-size:1.1rem;font-weight:600;font-variant-numeric:lining-nums tabular-nums}
+html body #root table.rev .rv-med small{font-size:.64rem;color:var(--muted)}
+html body #root table.rev td.c-due .tag{font-size:.72rem;white-space:normal;text-align:center}
+html body #root table.rev td.c-what{font-family:var(--font-display);font-size:1.22rem;font-weight:600;line-height:1.25;text-wrap:balance}
+html body #root table.rev td.c-tipo{font-size:.86rem;font-weight:700}
+html body #root table.rev td.c-tipo .note{margin-left:10px;font-weight:400}
+html body #root table.rev td.c-act{padding-top:12px!important;border-top:1px solid color-mix(in srgb,var(--fg) 10%,transparent);margin-top:8px}
+html body #root table.rev td.c-act>.cv{display:block}
+html body #root table.rev .acts{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:0}
+html body #root table.rev .acts-main{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+html body #root table.rev .acts-main form{display:flex;flex-wrap:nowrap;gap:8px;align-items:center;margin:0}
+html body #root table.rev .acts-main .fld{flex:0 0 auto;margin:0}
+html body #root table.rev .acts-main input{width:94px;height:46px;border-radius:14px;text-align:center;font-size:16px;font-weight:700;background:color-mix(in srgb,var(--fg) 6%,var(--surface));border:1px solid color-mix(in srgb,var(--fg) 16%,transparent)}
+html body #root table.rev .acts-main input:focus{outline:2px solid var(--tom);outline-offset:1px}
+html body #root table.rev .acts-main .btn{height:46px;min-width:104px;padding:0 20px;border-radius:14px;font-size:.92rem;font-weight:700}
+html body #root table.rev form[data-form="rev-q"] .btn{background:var(--tom)!important;border-color:transparent!important;color:var(--surface)!important}
+html body #root table.rev details.move{text-align:right}
+html body #root table.rev details.move>summary{min-height:36px;line-height:36px;padding:0 6px;border:0!important;background:none!important;box-shadow:none!important;text-decoration:none;color:var(--muted);cursor:pointer}
+html body #root table.rev .move-box{justify-content:flex-end;border-radius:14px}
+@container (min-width:720px){
+html body #root .tw>table.rev>tbody>tr{grid-template-columns:76px minmax(0,1fr) auto;grid-template-areas:"data oque acao" "data tipo acao"}
+html body #root table.rev td.c-act{padding:0 0 0 8px!important;border:0;margin:0;align-self:center}
+}
+@container (max-width:420px){
+html body #root table.rev .acts-main,html body #root table.rev .acts-main form{width:100%}
+html body #root table.rev .acts-main form{flex-wrap:wrap}
+html body #root table.rev .acts-main .fld{flex:1}
+html body #root table.rev .acts-main input{width:100%}
+html body #root table.rev form .btn{width:100%}
 }
 </style>
 </body></html>
