@@ -3614,4 +3614,15 @@ html body .tw>table.rev>tbody>tr>td:nth-child(4){padding-top:0!important}
 html body .tw>table.rev td:nth-child(4),html body .tw>table.rev td:nth-child(4)>.cv,html body .tw>table.rev td:nth-child(4) form{flex-wrap:nowrap}
 }
 </style>
+<style>
+html body .card.tw:has(table.rev){background:none!important;border:0!important;box-shadow:none!important;container-type:inline-size}
+@container (min-width:640px){
+html body .tw>table.rev>tbody>tr{grid-template-columns:56px minmax(0,1fr) auto;grid-template-areas:"data oque acao" "data tipo acao";column-gap:12px;padding:14px}
+html body .tw>table.rev>tbody>tr>td:nth-child(4){padding-top:0!important}
+html body .tw>table.rev td:nth-child(4),html body .tw>table.rev td:nth-child(4)>.cv,html body .tw>table.rev td:nth-child(4) form{flex-wrap:nowrap;gap:6px}
+html body .tw>table.rev td:nth-child(4) input{width:76px}
+html body .tw>table.rev td:nth-child(4) :is(.btn,.linkbtn){white-space:nowrap;padding-left:12px;padding-right:12px}
+html body .tw>table.rev td:nth-child(4) .cv>.note{display:none}
+}
+</style>
 </body></html>
