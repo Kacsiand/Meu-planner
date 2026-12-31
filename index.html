@@ -2356,7 +2356,7 @@ function timerCard(){
   if(ui.tmAid&&!getAula(ui.tmAid))ui.tmAid='';
   const ac=ui.tmAid?getAula(ui.tmAid):null,sl0=listaDe(ui.tmLid),sl=sl0&&(!ac||sl0.aid===ac.id)?sl0:null,lop=l=>`<option value="${l.id}" ${sl&&sl.id===l.id?'selected':''}>${esc(matName(l.mat)+' · '+assuntoName(l)+' · '+l.n+' questões'+(l.plat?' · '+l.plat:'')+(l.lim?' · até '+br(l.lim):''))}</option>`;
   const grp=(t,f)=>{const a=S.listas.filter(x=>f(x)&&(!ac||x.aid===ac.id));return a.length?`<optgroup label="${t}">${a.map(lop).join('')}</optgroup>`:'';};
-  const lsel=`<div class="fld" style="grid-column:1/-1"><label for="tmlid">${ac?'Lista desta aula (opcional)':'Lista de questões (opcional)'}</label><select id="tmlid" name="lid" data-chg="tmlid"><option value="">${ac?'Só a aula, sem lista':'Nenhuma lista'}</option>${grp('Pendentes',l=>!l.feita)}${grp('Concluídas',l=>l.feita)}</select>${!ac&&sl&&sl.aid&&getAula(sl.aid)?`<span class="note">Aula vinculada: ${esc(aulaLabel(sl.aid))}</span>`:''}</div>`;
+  const lsel=`<div class="fld" style="grid-column:1/-1"><label for="tmlid">${ac?'Lista desta aula (opcional)':'Lista de questões (opcional)'}</label><select id="tmlid" name="lid" data-chg="tmlid"><option value="">${ac?'Só a aula, sem lista':'Nenhuma lista'}</option>${grp('Pendentes',l=>!l.feita)}</select>${!ac&&sl&&sl.aid&&getAula(sl.aid)?`<span class="note">Aula vinculada: ${esc(aulaLabel(sl.aid))}</span>`:''}</div>`;
   const asel=ac?`<div class="fld" style="grid-column:1/-1"><label>Aula</label><div class="rowflex"><b>${esc(matName(ac.m)+' · '+aulaLabel(ac.id))}</b> <button type="button" class="linkbtn" data-act="tm-aula-clear">remover aula</button></div></div>`:'';
   if(!o)side=`<form class="f" data-form="tm-start"><div class="g12">${asel}${lsel}<div class="fld a"><label for="tma">Matéria ou atividade</label><select id="tma" name="act" data-chg="tmact" ${sl||ac?'disabled':''}>${ACTS.map(a=>`<option value="${a[0]}" ${(sl?sl.mat:ac?ac.m:ui.tmAct||'bio')===a[0]?'selected':''}>${esc(a[1])}</option>`).join('')}</select></div>
       <div class="fld b"><label for="tml">O que vai estudar (opcional)</label><input id="tml" name="lab" data-chg="tmlab" value="${esc(sl?assuntoName(sl):ac?aulaLabel(ac.id):ui.tmLab||'')}" ${sl||ac?'disabled':''} placeholder="ex.: lista de cinemática"></div></div>
@@ -3589,4 +3589,25 @@ html body :is(.tw.qlst,.qregs .tw)>table td:last-child :is(input,.btn){margin-bo
 html body :is(.tw.qlst,.qregs .tw)>table td:last-child .linkbtn{border:0!important;background:none!important;box-shadow:none!important;height:26px;min-height:26px;line-height:26px;padding:0!important;margin-bottom:0;font-size:.74rem!important;color:var(--muted)}
 html body :is(.tw.qlst,.qregs .tw)>table td:last-child form+*{margin-top:6px}
 }
-</style></body></html>
+</style><style>
+.card.tw:has(table.rev){background:none;border:0;box-shadow:none;padding:0;overflow:visible}
+table.rev,table.rev tbody{display:block;width:100%;min-width:0!important}
+table.rev thead{display:none}
+table.rev tr{display:grid;grid-template-columns:76px minmax(0,1fr) auto;grid-template-areas:"data oque acao" "data tipo acao";column-gap:16px;row-gap:4px;align-items:center;padding:18px 22px;margin-bottom:12px;border:1px solid rgba(140,170,230,.25);border-left:5px solid #8fb8f6;border-radius:18px;background:rgba(127,150,200,.1)}
+table.rev tr:has(form[data-form="rev-q"]){border-left-color:#f2cc60}
+table.rev td{display:block;border:0!important;padding:0!important;text-align:left!important;width:auto!important}
+table.rev td:nth-child(1){grid-area:data;text-align:center!important}
+table.rev td:nth-child(2){grid-area:tipo;align-self:start;font-size:.85em;opacity:.8}
+table.rev td:nth-child(2) .note{display:inline!important;float:none!important;margin-left:8px}
+table.rev td:nth-child(3){grid-area:oque;align-self:end;font-size:1.12em;font-weight:800}
+table.rev td:nth-child(4){grid-area:acao;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;max-width:460px}
+table.rev td:nth-child(4) form{margin:0;display:flex;flex-wrap:nowrap;gap:8px;align-items:center}
+table.rev td:nth-child(4) input{width:92px}
+@media(max-width:860px){
+table.rev tr{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"data tipo" "oque oque" "acao acao";row-gap:10px;padding:16px!important}
+table.rev td:nth-child(2){align-self:center}
+table.rev td:nth-child(4){justify-content:flex-start;max-width:none}
+table.rev td:nth-child(4) form{flex-wrap:wrap}
+}
+</style>
+</body></html>
