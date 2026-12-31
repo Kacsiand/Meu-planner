@@ -1453,7 +1453,8 @@ function vRevisao(){
 }
 
 function tempoParte(q){const x=((S.horas[q.data]||{}).s||[]).find(s=>s.id===q.sid);if(!x)return '—';const p=partesDe(q.lid);
-  return '<div class="note">⏱ '+fmtH(x.min/60)+(listaDe(q.lid)?' · parte '+(p.findIndex(y=>y.id===q.id)+1):'')+'</div>';}
+  const l=listaDe(q.lid),parte=l&&(p.length>1||!l.feita);
+  return '<div class="tpart"><b>'+fmtH(x.min/60)+'</b>'+(parte?'<small>parte '+(p.findIndex(y=>y.id===q.id)+1)+'</small>':'')+'</div>';}
 function qRowsTable(rows){
   if(!rows.length)return '<div class="empty">Seu primeiro registro aparece aqui.</div>';
   return `<div class="tw"><table class="reg"><thead><tr><th>Data</th><th>Matéria</th><th>Assunto</th><th>Plataforma</th><th class="num">Feitas</th><th class="num">Acertos</th><th class="num">%</th><th>Tempo</th><th></th></tr></thead><tbody>
