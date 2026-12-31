@@ -3593,8 +3593,8 @@ html body :is(.tw.qlst,.qregs .tw)>table td:last-child form+*{margin-top:6px}
 .card.tw:has(table.rev){background:none;border:0;box-shadow:none;padding:0;overflow:visible}
 table.rev,table.rev tbody{display:block;width:100%;min-width:0!important}
 table.rev thead{display:none}
-table.rev tr{display:grid;grid-template-columns:76px minmax(0,1fr) auto;grid-template-areas:"data oque acao" "data tipo acao";column-gap:16px;row-gap:4px;align-items:center;padding:18px 22px;margin-bottom:12px;border:1px solid rgba(140,170,230,.25);border-left:5px solid #8fb8f6;border-radius:18px;background:rgba(127,150,200,.1)}
-table.rev tr:has(form[data-form="rev-q"]){border-left-color:#f2cc60}
+table.rev tr{display:grid;grid-template-columns:76px minmax(0,1fr) auto;grid-template-areas:"data oque acao" "data tipo acao";column-gap:16px;row-gap:4px;align-items:center;padding:18px 22px;margin-bottom:12px;border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:18px;background:var(--surface)}
+table.rev tr:has(form[data-form="rev-q"]){border-left-color:var(--accent-strong)}
 table.rev td{display:block;border:0!important;padding:0!important;text-align:left!important;width:auto!important}
 table.rev td:nth-child(1){grid-area:data;text-align:center!important}
 table.rev td:nth-child(2){grid-area:tipo;align-self:start;font-size:.85em;opacity:.8}
@@ -3610,4 +3610,5 @@ table.rev td:nth-child(4){justify-content:flex-start;max-width:none}
 table.rev td:nth-child(4) form{flex-wrap:wrap}
 }
 </style>
+<style>.head p,.oplan .note{max-width:none!important;text-wrap:pretty}</style>
 </body></html>
